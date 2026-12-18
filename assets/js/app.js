@@ -274,10 +274,10 @@
     }
 
     function lightChime() {
-      chime([587.33, 739.99, 880.00, 1174.66, 1479.98, 1760.00], .105, .07, 3.4);
+      chime([587.33, 739.99, 880.00, 1174.66, 1479.98], .12, .068, 3.4);
       if (!ctx) return;
       window.setTimeout(() => {
-        if (ctx && enabled) chime([1174.66, 1479.98, 1760.00, 2349.32], .14, .04, 3.6);
+        if (ctx && enabled) chime([1174.66, 1479.98, 1760.00], .15, .038, 3.6);
       }, 760);
     }
 
@@ -410,8 +410,8 @@
     const label = `打开星愿球：${wish.text}——${wish.author}`;
     return `<g class="bauble-anchor" transform="translate(${wish.x} ${wish.y})">
       <g class="bauble${wish.id === highlightId ? ' is-new' : ''}" data-wish-id="${esc(wish.id)}" tabindex="0" role="button" aria-label="${esc(label)}" aria-haspopup="dialog" aria-expanded="false" style="color:${glow}">
-        <circle class="b-halo" r="${(r * 2.05).toFixed(1)}" fill="currentColor" opacity=".48" filter="url(#orbGlow)"/>
-        <circle r="${(r * 1.18).toFixed(1)}" fill="currentColor" opacity=".2" filter="url(#blur4)"/>
+        <circle class="b-halo" r="${(r * 2.2).toFixed(1)}" fill="currentColor" opacity=".18"/>
+        <circle r="${(r * 1.5).toFixed(1)}" fill="currentColor" opacity=".22"/>
         <circle r="${r}" fill="url(#orb-${wish.color})" stroke="rgba(255,240,208,.45)" stroke-width=".8"/>
         <g clip-path="url(#${clipId})">${patternFor(pattern, r)}<circle r="${(r * .86).toFixed(1)}" fill="none" stroke="rgba(255,247,224,.19)" stroke-width=".7"/></g>
         <ellipse cx="${-r * .34}" cy="${-r * .4}" rx="${r * .26}" ry="${r * .13}" fill="#fff" opacity=".66" transform="rotate(-32 ${-r * .34} ${-r * .4})"/>
@@ -459,11 +459,9 @@
         const point = probe.getPointAtLength(length * (.03 + .94 * (i / (count - 1))));
         const color = pick(BULB_COLORS);
         const radius = 1.7 + Math.random() * 1.05;
-        const delay = ((point.y - 238) / 540) * .95 + Math.random() * .18;
-        const twDelay = (-Math.random() * 5).toFixed(2);
-        const twDur = (2.8 + Math.random() * 2.2).toFixed(2);
-        html += `<g class="bulb" style="--bulb-off:${(.44 + Math.random() * .18).toFixed(2)};--delayed:${delay.toFixed(2)}s;--tw-delay:${twDelay}s;--tw-dur:${twDur}s">` +
-          `<circle cx="${point.x.toFixed(1)}" cy="${point.y.toFixed(1)}" r="${(radius * 3.1).toFixed(1)}" fill="${color}" opacity=".55" filter="url(#orbGlow)"/>` +
+        html += `<g class="bulb">` +
+          `<circle cx="${point.x.toFixed(1)}" cy="${point.y.toFixed(1)}" r="${(radius * 3).toFixed(1)}" fill="${color}" opacity=".14"/>` +
+          `<circle cx="${point.x.toFixed(1)}" cy="${point.y.toFixed(1)}" r="${(radius * 1.9).toFixed(1)}" fill="${color}" opacity=".26"/>` +
           `<circle cx="${point.x.toFixed(1)}" cy="${point.y.toFixed(1)}" r="${radius.toFixed(2)}" fill="${color}"/></g>`;
       }
     });
@@ -817,6 +815,7 @@
   const windowBaseLabel = n => `第 ${n} 扇窗：${WINDOW_STORIES[n - 1].text}`;
 
   function renderWindows() {
+    windowsGrid.classList.remove('is-batch');
     windowsGrid.innerHTML = WINDOW_STORIES.map((story, index) => {
       const n = index + 1;
       const open = openedWindows.has(n);
@@ -846,6 +845,7 @@
 
   function openWindow(n, options = {}) {
     if (openedWindows.has(n)) return false;
+    const bulk = options.bulk === true;
     openedWindows.add(n);
     saveOpened();
     const button = windowsGrid.querySelector(`[data-window="${n}"]`);
@@ -854,12 +854,14 @@
       button.setAttribute('aria-pressed', 'true');
       button.setAttribute('aria-label', `${windowBaseLabel(n)}（已点亮）`);
       const rect = button.getBoundingClientRect();
-      if (rect.top < window.innerHeight && rect.bottom > 0) {
+      if (!bulk && rect.top < window.innerHeight && rect.bottom > 0) {
         domSparkles(rect.left + rect.width / 2, rect.top + rect.height * .4, ['#ffe1a0', '#fff3d1', '#8debd0', '#ffb59f'], 13);
       }
     }
     updateWindowsUI();
-    Sound.windowNote(n);
+    // During the "light the whole street" sequence, play a lighter melody
+    // and skip 24 sets of flying sparkles so the 3D flips stay satin-smooth.
+    if (!bulk || n % 3 === 1) Sound.windowNote(n);
     if (openedWindows.size === 24 && options.checkComplete !== false) {
       window.clearTimeout(celebrationTimer);
       celebrationTimer = window.setTimeout(openCelebration, reducedMotion ? 180 : 780);
@@ -882,11 +884,16 @@
     const missing = WINDOW_STORIES.map((_, i) => i + 1).filter(n => !openedWindows.has(n));
     const step = reducedMotion ? 10 : 78;
     openAllBtn.disabled = true;
+    // The one-click sequence is a ripple of light, not 24 simultaneous 3D
+    // flips: switching the batch to an instant flip keeps low-end devices
+    // smooth while individual windows still have their full flip animation.
+    windowsGrid.classList.add('is-batch');
     missing.forEach((n, i) => {
-      window.setTimeout(() => openWindow(n, { checkComplete: false }), i * step);
+      window.setTimeout(() => openWindow(n, { checkComplete: false, bulk: true }), i * step);
     });
     window.setTimeout(() => {
       openAllBtn.disabled = false;
+      windowsGrid.classList.remove('is-batch');
       openCelebration();
     }, missing.length * step + (reducedMotion ? 80 : 640));
   });
@@ -998,15 +1005,21 @@
   const snowCtx = snowCanvas.getContext('2d');
 
   const FX = (() => {
-    let W = 0, H = 0, DPR = 1;
+    let W = 0, H = 0, DPR = 1, lowPower = false;
     let stars = [], flakes = [], particles = [], rings = [], shooters = [];
     let running = false, rafId = 0, lastFrame = 0, startTime = performance.now();
+    let nextFrameAt = 0;
     let heroVisible = true;
     let intensity = .82, targetIntensity = .82;
     let snowBoost = 0;
     let px = 0, py = 0;
+    let lastSceneX = -999, lastSceneY = -999;
     let shootTimer = 2.6;
     let dustTime = 0;
+    let lastAuroraDraw = -1e9, lastSkyDraw = -1e9, fxNeedsClear = false;
+    const FRAME_STEP = 1000 / 60;
+    const auroraCanvas = document.createElement('canvas');
+    const auroraCtx = auroraCanvas.getContext('2d');
     const pointer = { tx: 0, ty: 0, vx: 0, lastClientX: 0, wind: 0, active: false };
 
     function seededRandom(seed) {
@@ -1032,7 +1045,7 @@
 
     function makeStars() {
       const rng = seededRandom(122425);
-      const count = clamp(Math.round(W / 7), 70, 240);
+      const count = clamp(Math.round(W / (lowPower ? 8 : 7)), 58, lowPower ? 160 : 205);
       stars = [];
       for (let i = 0; i < count; i += 1) {
         const big = rng() > .935;
@@ -1051,7 +1064,7 @@
 
     function makeFlakes() {
       const rng = seededRandom(241225);
-      const count = clamp(Math.round(W * H / 8000), 52, 190);
+      const count = clamp(Math.round(W * H / (lowPower ? 12500 : 9800)), lowPower ? 32 : 42, 118);
       flakes = [];
       for (let i = 0; i < count; i += 1) {
         const z = .3 + rng() * .7;
@@ -1072,12 +1085,30 @@
     function resize() {
       W = hero.clientWidth;
       H = hero.clientHeight;
-      DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+      // Phones, tablets and modest laptops get a lighter pipeline: a 1×
+      // canvas, fewer flakes and a smaller offscreen aurora. The scene still
+      // looks the same, but there is far less for the GPU to chew through.
+      lowPower = window.matchMedia('(pointer: coarse)').matches || W <= 700 ||
+        (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+      hero.dataset.fxQuality = lowPower ? 'lite' : 'full';
+      if (lowPower) sceneArt.style.transform = '';
+      DPR = Math.min(window.devicePixelRatio || 1, lowPower ? 1 : 1.35);
       [skyCanvas, fxCanvas, snowCanvas].forEach(canvas => {
         canvas.width = Math.max(1, Math.round(W * DPR));
         canvas.height = Math.max(1, Math.round(H * DPR));
       });
       [skyCtx, fxCtx, snowCtx].forEach(ctx => ctx.setTransform(DPR, 0, 0, DPR, 0, 0));
+      // The aurora is a soft, slowly drifting light. Painting it offscreen at
+      // a fraction of the resolution (and a fraction of the frame rate) lets
+      // the blur filters run over ~20% of the pixels, then upscale smoothly.
+      const auroraW = Math.round(clamp(W * (lowPower ? .34 : .45), 200, 800));
+      auroraCanvas.width = auroraW;
+      auroraCanvas.height = Math.max(1, Math.round(auroraW * H / W));
+      lastAuroraDraw = -1e9;
+      lastSkyDraw = -1e9;
+      fxNeedsClear = false;
+      lastSceneX = -999;
+      lastSceneY = -999;
       makeStars();
       makeFlakes();
       particles = [];
@@ -1121,14 +1152,14 @@
       });
     }
 
-    function drawAurora(t) {
+    function paintAurora(ctx, t, Wc, Hc) {
       const now = clamp(intensity, 0, 1.25);
-      skyCtx.save();
-      skyCtx.globalCompositeOperation = 'screen';
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
       RIBBONS.forEach((ribbon, ri) => {
         const phase = t * ribbon.speed + ribbon.phase + pointer.tx * .55;
-        const baseY = H * ribbon.base + pointer.ty * H * .012 + Math.sin(t * ribbon.speed * .63 + ribbon.phase) * H * .008;
-        const samples = 40;
+        const baseY = Hc * ribbon.base + pointer.ty * Hc * .012 + Math.sin(t * ribbon.speed * .63 + ribbon.phase) * Hc * .008;
+        const samples = 36;
         const top = [], bottom = [];
         for (let i = 0; i <= samples; i += 1) {
           const xn = i / samples;
@@ -1136,48 +1167,70 @@
             Math.sin(xn * ribbon.freq * TAU + phase) +
             .43 * Math.sin(xn * ribbon.freq * 2.13 * TAU - phase * .67 + ribbon.phase * 1.7) +
             .22 * Math.sin(xn * ribbon.freq * 3.7 * TAU + phase * .32);
-          const center = baseY + H * ribbon.amp * wave;
+          const center = baseY + Hc * ribbon.amp * wave;
           const taper = Math.pow(Math.max(0, Math.sin(xn * Math.PI)), .46);
-          const thickness = H * ribbon.thick * (.56 + .38 * Math.sin(xn * ribbon.freq2 * TAU - phase * 1.3 + ribbon.phase)) * taper + .5;
+          const thickness = Hc * ribbon.thick * (.56 + .38 * Math.sin(xn * ribbon.freq2 * TAU - phase * 1.3 + ribbon.phase)) * taper + .5;
           top.push(center - thickness * .55);
           bottom.push(center + thickness * .55);
         }
-        const gradient = skyCtx.createLinearGradient(W * .06, 0, W * 1.02, 0);
+        const gradient = ctx.createLinearGradient(Wc * .06, 0, Wc * 1.02, 0);
         gradient.addColorStop(0, rgba(ribbon.a, 0));
         gradient.addColorStop(.2, rgba(ribbon.a, ribbon.alpha * .82 * now));
         gradient.addColorStop(.48, rgba(ribbon.b, ribbon.alpha * .8 * now));
         gradient.addColorStop(.76, rgba(ribbon.c, ribbon.alpha * .74 * now));
         gradient.addColorStop(1, rgba(ribbon.c, 0));
-        skyCtx.beginPath();
-        skyCtx.moveTo(0, top[0]);
-        for (let i = 1; i <= samples; i += 1) skyCtx.lineTo((i / samples) * W, top[i]);
-        for (let i = samples; i >= 0; i -= 1) skyCtx.lineTo((i / samples) * W, bottom[i]);
-        skyCtx.closePath();
-        skyCtx.filter = `blur(${Math.round(clamp(H * .018, 7, 22))}px)`;
-        skyCtx.fillStyle = gradient;
-        skyCtx.fill();
-        skyCtx.filter = 'none';
+        ctx.beginPath();
+        ctx.moveTo(0, top[0]);
+        for (let i = 1; i <= samples; i += 1) ctx.lineTo((i / samples) * Wc, top[i]);
+        for (let i = samples; i >= 0; i -= 1) ctx.lineTo((i / samples) * Wc, bottom[i]);
+        ctx.closePath();
+        ctx.filter = `blur(${Math.max(1, Math.round(clamp(Hc * .018, 2, 22)))}px)`;
+        ctx.fillStyle = gradient;
+        ctx.fill();
+        ctx.filter = 'none';
         // fine, vertical curtain filaments
-        const curtain = skyCtx.createLinearGradient(0, baseY - H * ribbon.amp, 0, baseY + H * (ribbon.amp + ribbon.thick * 1.45));
+        const curtain = ctx.createLinearGradient(0, baseY - Hc * ribbon.amp, 0, baseY + Hc * (ribbon.amp + ribbon.thick * 1.45));
         curtain.addColorStop(0, rgba(ribbon.b, .25 * now));
         curtain.addColorStop(.52, rgba(ribbon.a, .10 * now));
         curtain.addColorStop(1, rgba(ribbon.a, 0));
-        skyCtx.strokeStyle = curtain;
-        skyCtx.lineWidth = Math.max(1, W / 1250);
-        skyCtx.globalAlpha = ri === 0 ? .95 : .7;
+        ctx.strokeStyle = curtain;
+        ctx.lineWidth = Math.max(.65, Wc / 1250);
+        ctx.globalAlpha = ri === 0 ? .95 : .7;
         for (let j = 0; j < 78; j += 1) {
           const xn = j / 77;
           const sample = Math.round(xn * samples);
           const flicker = Math.sin(j * 2.71 + ri * 1.7 + t * ribbon.speed * 5.2);
           if (flicker < -.36) continue;
           const len = (bottom[sample] - top[sample]) * (.6 + .32 * flicker);
-          skyCtx.beginPath();
-          skyCtx.moveTo(xn * W, top[sample] + (bottom[sample] - top[sample]) * .06);
-          skyCtx.lineTo(xn * W, top[sample] + len);
-          skyCtx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(xn * Wc, top[sample] + (bottom[sample] - top[sample]) * .06);
+          ctx.lineTo(xn * Wc, top[sample] + len);
+          ctx.stroke();
         }
       });
+      ctx.restore();
+    }
+
+    function updateAurora(t, now) {
+      const interval = lowPower ? 1000 / 14 : 1000 / 20;
+      if (now - lastAuroraDraw < interval - 1) return;
+      lastAuroraDraw = now;
+      const aw = auroraCanvas.width;
+      const ah = auroraCanvas.height;
+      auroraCtx.setTransform(1, 0, 0, 1, 0, 0);
+      auroraCtx.clearRect(0, 0, aw, ah);
+      paintAurora(auroraCtx, t, aw, ah);
+    }
+
+    function drawSky(t, now) {
+      updateAurora(t, now);
+      skyCtx.clearRect(0, 0, W, H);
+      skyCtx.save();
+      skyCtx.globalCompositeOperation = 'screen';
+      skyCtx.drawImage(auroraCanvas, 0, 0, W, H);
       skyCtx.restore();
+      drawStars(t);
+      drawShooters();
     }
 
     function drawStars(t) {
@@ -1262,13 +1315,16 @@
 
     function drawStaticSky() {
       skyCtx.clearRect(0, 0, W, H);
-      drawAurora(0);
+      skyCtx.save();
+      paintAurora(skyCtx, 0, W, H);
+      skyCtx.restore();
       drawStars(0);
     }
 
     function drawSnow(dt, t) {
       snowCtx.clearRect(0, 0, W, H);
       const boost = 1 + snowBoost * .95;
+      snowCtx.fillStyle = '#edf9ff';
       for (let i = 0; i < flakes.length; i += 1) {
         const f = flakes[i];
         if (dt > 0) {
@@ -1279,7 +1335,6 @@
           if (f.x > W + 14) f.x = -12;
         }
         snowCtx.globalAlpha = clamp(f.alpha * (1 + snowBoost * .25), 0, 1);
-        snowCtx.fillStyle = '#edf9ff';
         snowCtx.beginPath();
         snowCtx.arc(f.x, f.y, f.r, 0, TAU);
         snowCtx.fill();
@@ -1318,8 +1373,15 @@
     }
 
     function drawFX(dt) {
+      if (!particles.length && !rings.length) {
+        if (fxNeedsClear) {
+          fxCtx.clearRect(0, 0, W, H);
+          fxNeedsClear = false;
+        }
+        return;
+      }
       fxCtx.clearRect(0, 0, W, H);
-      if (!particles.length && !rings.length) return;
+      fxNeedsClear = true;
       fxCtx.save();
       fxCtx.globalCompositeOperation = 'lighter';
       for (let i = rings.length - 1; i >= 0; i -= 1) {
@@ -1407,10 +1469,15 @@
       drawStaticSky();
       drawSnow(0, 0);
       fxCtx.clearRect(0, 0, W, H);
+      fxNeedsClear = false;
     }
 
     function frame(now) {
       if (!running) return;
+      rafId = requestAnimationFrame(frame);
+      // Cap the canvas pipeline at 60fps even on 90/120Hz screens.
+      if (now < nextFrameAt - 2.5) return;
+      nextFrameAt = now + FRAME_STEP - 2.5;
       const t = (now - startTime) / 1000;
       const dt = clamp((now - lastFrame) / 1000, 0, .05);
       lastFrame = now;
@@ -1422,23 +1489,37 @@
       py += (pointer.ty - py) * Math.min(1, dt * 3);
       pointer.wind += (clamp(pointer.vx * .016, -1.4, 1.4) - pointer.wind) * Math.min(1, dt * 1.5);
       pointer.vx *= Math.exp(-dt * 4.2);
-      if (!isStackedHero()) {
-        sceneArt.style.transform = `translate3d(${(px * 6).toFixed(2)}px, ${(py * 3.2).toFixed(2)}px, 0) scale(1.022)`;
+      if (!isStackedHero() && !lowPower) {
+        const sceneX = px * 6;
+        const sceneY = py * 3.2;
+        // Only touch the transform while it is actually moving. Writing the
+        // same style every frame forces Chrome to restyle the whole SVG scene.
+        if (Math.abs(sceneX - lastSceneX) > .025 || Math.abs(sceneY - lastSceneY) > .025) {
+          sceneArt.style.transform = `translate3d(${sceneX.toFixed(2)}px, ${sceneY.toFixed(2)}px, 0) scale(1.022)`;
+          lastSceneX = sceneX;
+          lastSceneY = sceneY;
+        }
       }
       updateShooters(dt);
-      skyCtx.clearRect(0, 0, W, H);
-      drawAurora(t);
-      drawStars(t);
-      drawShooters();
+      const skyInterval = lowPower ? 1000 / 24 : 1000 / 30;
+      if (now - lastSkyDraw >= skyInterval - 1) {
+        lastSkyDraw = now;
+        drawSky(t, now);
+      }
       drawSnow(dt, t);
       drawFX(dt);
-      rafId = requestAnimationFrame(frame);
     }
 
     function start() {
       if (running || reducedMotion) return;
       running = true;
-      lastFrame = performance.now();
+      const now = performance.now();
+      lastFrame = now;
+      nextFrameAt = now;
+      lastSkyDraw = -1e9;
+      lastAuroraDraw = -1e9;
+      lastSceneX = -999;
+      lastSceneY = -999;
       rafId = requestAnimationFrame(frame);
     }
 
@@ -1472,7 +1553,7 @@
       if (pointer.active) pointer.vx = clamp(event.clientX - pointer.lastClientX, -56, 56);
       pointer.lastClientX = event.clientX;
       pointer.active = true;
-      if (event.pointerType !== 'touch' && !reducedMotion && now - dustTime > 48) {
+      if (event.pointerType !== 'touch' && !reducedMotion && !lowPower && now - dustTime > 58) {
         dustTime = now;
         const r = hero.getBoundingClientRect();
         if (event.clientY >= r.top && event.clientY <= r.bottom) dustAt(event.clientX, event.clientY);
@@ -1514,9 +1595,9 @@
     const heroRect = hero.getBoundingClientRect();
     const x = rect.left + rect.width / 2 - heroRect.left;
     const y = rect.top + rect.height / 2 - heroRect.top;
-    FX.burstAt(x, y, { count: 46, power: 1.35, big: true });
+    FX.burstAt(x, y, { count: 34, power: 1.35, big: true });
     [240, 520, 860].forEach((delay, i) => {
-      window.setTimeout(() => FX.burstAt(x + rand(-8, 8), y + rand(-8, 8), { count: 20, power: .75 + i * .12, big: true }), reducedMotion ? 0 : delay);
+      window.setTimeout(() => FX.burstAt(x + rand(-8, 8), y + rand(-8, 8), { count: 14, power: .75 + i * .12, big: true }), reducedMotion ? 0 : delay);
     });
   }
 
@@ -1529,7 +1610,8 @@
     FX.setLit(true);
     starBurstSequence();
     Sound.unlock();
-    Sound.lightChime();
+    // Let the visual bloom reach the screen before scheduling the melody.
+    window.setTimeout(() => Sound.lightChime(), reducedMotion ? 0 : 90);
     FX.triggerShootingStar();
     window.setTimeout(() => FX.triggerShootingStar(), reducedMotion ? 0 : 1800);
     const sleigh = $('.sleigh-flyby');
@@ -1605,13 +1687,21 @@
   const navLinks = $$('.site-nav a');
   const sections = ['home', 'wishes', 'windows'].map(id => document.getElementById(id));
   let scrollRaf = 0;
+  let headerStuck = false;
+  let activeNavId = '';
   function onScroll() {
-    header.classList.toggle('is-stuck', window.scrollY > 34);
+    const stuck = window.scrollY > 34;
+    if (stuck !== headerStuck) {
+      headerStuck = stuck;
+      header.classList.toggle('is-stuck', stuck);
+    }
     const marker = window.innerHeight * .44;
     let activeId = 'home';
     sections.forEach(section => {
       if (section && section.getBoundingClientRect().top <= marker) activeId = section.id;
     });
+    if (activeId === activeNavId) return;
+    activeNavId = activeId;
     navLinks.forEach(link => {
       const active = link.getAttribute('href') === `#${activeId}`;
       link.classList.toggle('is-active', active);
