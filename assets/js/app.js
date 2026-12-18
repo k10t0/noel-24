@@ -341,7 +341,19 @@
   const popAuthor = $('#popAuthor');
   const popOrb = $('#popOrb');
   const popMeta = $('#popMeta');
+  const popKicker = $('#popKicker');
+  const popWishAction = $('#popWishAction');
   const closePopoverButton = $('#closePopover');
+  const shareWishButton = $('#shareWish');
+  const shareModal = $('#shareModal');
+  const closeShareButton = $('#closeShare');
+  const shareOrb = $('#shareOrb');
+  const sharePreviewText = $('#sharePreviewText');
+  const sharePreviewAuthor = $('#sharePreviewAuthor');
+  const copyShareLinkButton = $('#copyShareLink');
+  const copyShareLabel = $('#copyShareLabel');
+  const systemShareButton = $('#systemShare');
+  const shareStatus = $('#shareStatus');
   const toast = $('#toast');
 
   const dateLabel = timestamp => {
@@ -368,9 +380,48 @@
   };
   let localWishes = loadWishes();
 
+  /* ---------- shareable wish links (no backend: the wish travels inside the URL) ---------- */
+  const GUEST_SLOT = { x: 1066, y: 565, r: 16, pattern: 'swirl' };
+
+  const encodeSharePayload = wish => {
+    const payload = { v: 1, t: wish.text, a: wish.author, c: wish.color, p: wish.pattern || 'swirl' };
+    const bytes = new TextEncoder().encode(JSON.stringify(payload));
+    let binary = '';
+    bytes.forEach(byte => { binary += String.fromCharCode(byte); });
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  };
+
+  const decodeSharePayload = token => {
+    if (!token || token.length > 2000) return null;
+    try {
+      const clean = token.replace(/-/g, '+').replace(/_/g, '/');
+      const binary = atob(clean + '='.repeat((4 - clean.length % 4) % 4));
+      const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
+      const data = JSON.parse(new TextDecoder().decode(bytes));
+      if (!data || data.v !== 1) return null;
+      const text = String(data.t ?? '').trim().slice(0, MAX_WISH_LENGTH);
+      if (text.length < 2) return null;
+      const author = String(data.a ?? '').trim().slice(0, MAX_AUTHOR_LENGTH) || '一位旅人';
+      const color = USER_COLORS.includes(data.c) ? data.c : 'gold';
+      const pattern = USER_PATTERNS.includes(data.p) ? data.p : 'swirl';
+      return { text, author, color, pattern };
+    } catch (error) {
+      return null;
+    }
+  };
+
+  const loadGuestWish = () => {
+    let token = null;
+    try { token = new URLSearchParams(window.location.search).get('wish'); } catch (error) { /* ignore malformed URL */ }
+    const data = decodeSharePayload(token);
+    return data ? { ...data, id: 'guest-wish', guest: true, date: '来自分享' } : null;
+  };
+  let guestWish = loadGuestWish();
+
   function getAllWishes() {
     return [
       ...localWishes.map((wish, index) => ({ ...wish, mine: true, localIndex: index, date: dateLabel(wish.createdAt) })).reverse(),
+      ...(guestWish ? [{ ...guestWish, mine: false }] : []),
       ...SEED_WISHES.map((wish, index) => ({ ...wish, mine: false, seedNo: index + 1 }))
     ];
   }
@@ -381,6 +432,7 @@
       const w = localWishes[localIndex];
       return { ...w, mine: true, localIndex, date: dateLabel(w.createdAt) };
     }
+    if (guestWish && id === guestWish.id) return guestWish;
     return SEED_BY_ID.get(id) || null;
   }
 
@@ -407,9 +459,10 @@
     const pattern = wish.pattern || 'plain';
     const glow = COLORS[wish.color]?.glow || COLORS.gold.glow;
     const clipId = `orb-clip-${wish.id.replace(/[^a-zA-Z0-9_-]/g, '')}`;
-    const label = `打开星愿球：${wish.text}——${wish.author}`;
+    const guest = wish.guest === true;
+    const label = `${guest ? '打开朋友的星愿' : '打开星愿球'}：${wish.text}——${wish.author}`;
     return `<g class="bauble-anchor" transform="translate(${wish.x} ${wish.y})">
-      <g class="bauble${wish.id === highlightId ? ' is-new' : ''}" data-wish-id="${esc(wish.id)}" tabindex="0" role="button" aria-label="${esc(label)}" aria-haspopup="dialog" aria-expanded="false" style="color:${glow}">
+      <g class="bauble${wish.id === highlightId ? ' is-new' : ''}${guest ? ' is-guest' : ''}" data-wish-id="${esc(wish.id)}" tabindex="0" role="button" aria-label="${esc(label)}" aria-haspopup="dialog" aria-expanded="false" style="color:${glow}">
         <circle class="b-halo" r="${(r * 2.2).toFixed(1)}" fill="currentColor" opacity=".18"/>
         <circle r="${(r * 1.5).toFixed(1)}" fill="currentColor" opacity=".22"/>
         <circle r="${r}" fill="url(#orb-${wish.color})" stroke="rgba(255,240,208,.45)" stroke-width=".8"/>
@@ -419,6 +472,7 @@
         <rect x="${-r * .23}" y="${-r - r * .33}" width="${r * .46}" height="${r * .27}" rx="1.2" fill="url(#gGold)"/>
         <circle cy="${-r - r * .52}" r="${r * .16}" fill="none" stroke="#f7d894" stroke-width="1.1"/>
         <circle class="b-ring" r="${r + 4.5}"/>
+        ${guest ? `<circle class="b-ring guest-ring" r="${(r + 6.5).toFixed(1)}"/>` : ''}
         <clipPath id="${clipId}"><circle r="${r}"/></clipPath>
       </g>
     </g>`;
@@ -432,6 +486,9 @@
       parts.push(ornamentMarkup({ ...wish, ...slot, pattern }, highlightId));
     });
     SEED_WISHES.forEach(wish => parts.push(ornamentMarkup(wish, highlightId)));
+    if (guestWish) {
+      parts.push(ornamentMarkup({ ...guestWish, ...GUEST_SLOT, pattern: guestWish.pattern || GUEST_SLOT.pattern, guest: true }, highlightId));
+    }
     ornamentsGroup.innerHTML = parts.join('');
   }
 
@@ -483,7 +540,7 @@
     popoverAnchor = null;
   }
 
-  function openPopover(wishId, anchor) {
+  function openPopover(wishId, anchor, options = {}) {
     const wish = findWish(wishId);
     if (!wish) return;
     closePopover(false);
@@ -491,15 +548,19 @@
     popText.textContent = wish.text;
     popAuthor.textContent = `—— ${wish.author}`;
     popOrb.className = `pop-orb orb-${wish.color} glow-${wish.color}`;
-    popMeta.textContent = wish.mine
-      ? `MY WISH · ${wish.date} · 星愿球已挂上圣诞树`
-      : `第 ${pad2(wish.seedNo)} 枚星愿球 · ${wish.date} · 来自北极星`;
+    popKicker.textContent = wish.guest ? 'A WISH FROM A FRIEND' : 'A WISH FROM THE TREE';
+    popWishAction.querySelector('span').textContent = wish.guest ? '回赠一枚我的星愿' : '也寄一枚我的星愿';
+    popMeta.textContent = wish.guest
+      ? '来自朋友的分享 · 已挂在你的极光雪国'
+      : wish.mine
+        ? `MY WISH · ${wish.date} · 星愿球已挂上圣诞树`
+        : `第 ${pad2(wish.seedNo)} 枚星愿球 · ${wish.date} · 来自北极星`;
     popover.hidden = false;
     popover.classList.remove('is-below');
     popover.style.left = '';
     popover.style.top = '';
     anchor.setAttribute('aria-expanded', 'true');
-    closePopoverButton.focus({ preventScroll: true });
+    if (options.focus !== false) closePopoverButton.focus({ preventScroll: true });
 
     if (window.innerWidth <= 600) {
       popover.style.removeProperty('--tip-x');
@@ -535,6 +596,10 @@
     openPopover(bauble.dataset.wishId, bauble);
   });
   closePopoverButton.addEventListener('click', () => closePopover(true));
+  popWishAction.addEventListener('click', () => {
+    closePopover(false);
+    goToWishForm(true);
+  });
   document.addEventListener('pointerdown', event => {
     if (popover.hidden) return;
     if (popover.contains(event.target) || event.target.closest('.bauble')) return;
@@ -564,7 +629,7 @@
     const fragment = document.createDocumentFragment();
     list.slice(0, limit).forEach((wish, index) => {
       const note = document.createElement('article');
-      note.className = `wish-note glow-${wish.color}${wish.mine ? ' is-mine' : ''}${wish.id === newestWishId ? ' is-new' : ''}`;
+      note.className = `wish-note glow-${wish.color}${wish.mine ? ' is-mine' : ''}${wish.guest ? ' is-guest' : ''}${wish.id === newestWishId ? ' is-new' : ''}`;
       note.style.setProperty('--tint', COLORS[wish.color]?.glow || COLORS.gold.glow);
 
       const top = document.createElement('div');
@@ -575,13 +640,18 @@
       orb.className = `note-orb orb-${wish.color} glow-${wish.color}`;
       orb.setAttribute('aria-hidden', 'true');
       tag.appendChild(orb);
-      tag.appendChild(document.createTextNode(wish.mine ? 'MY WISH · 我的星愿' : `WISH No.${pad2(wish.seedNo)} · 树上的星愿`));
+      tag.appendChild(document.createTextNode(
+        wish.guest ? "FRIEND'S WISH · 朋友的星愿" : wish.mine ? 'MY WISH · 我的星愿' : `WISH No.${pad2(wish.seedNo)} · 树上的星愿`
+      ));
       top.appendChild(tag);
-      if (wish.mine && wish.id === newestWishId) {
-        const mine = document.createElement('span');
-        mine.className = 'wish-note-mine';
-        mine.textContent = '刚刚寄出';
-        top.appendChild(mine);
+      if (wish.mine) {
+        const shareButton = document.createElement('button');
+        shareButton.type = 'button';
+        shareButton.className = 'wish-note-share';
+        shareButton.dataset.shareWish = wish.id;
+        shareButton.setAttribute('aria-label', `分享这枚星愿：${wish.text}`);
+        shareButton.innerHTML = '<svg aria-hidden="true"><use href="#ico-share"></use></svg><span>分享</span>';
+        top.appendChild(shareButton);
       }
       const text = document.createElement('p');
       text.className = 'wish-note-text';
@@ -612,6 +682,115 @@
   toggleNotes.addEventListener('click', () => {
     wallExpanded = !wallExpanded;
     renderWall();
+  });
+
+  /* ---------- sharing a wish (the wish travels inside the link) ---------- */
+  let shareTargetId = null;
+  let shareUrl = '';
+  let shareReturnFocus = null;
+
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (error) { /* clipboard permission can be refused — use the legacy path below */ }
+    try {
+      const helper = document.createElement('textarea');
+      helper.value = text;
+      helper.setAttribute('readonly', '');
+      helper.style.position = 'fixed';
+      helper.style.top = '-1000px';
+      helper.style.opacity = '0';
+      document.body.appendChild(helper);
+      helper.select();
+      helper.setSelectionRange(0, helper.value.length);
+      const copied = document.execCommand('copy');
+      helper.remove();
+      return copied;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function openShareModal(wishId, trigger) {
+    const wish = findWish(wishId);
+    if (!wish || wish.guest || !wish.mine) return;
+    const pattern = USER_PATTERNS[(wish.localIndex ?? 0) % USER_PATTERNS.length];
+    const token = encodeSharePayload({ text: wish.text, author: wish.author, color: wish.color, pattern });
+    const url = new URL(window.location.href);
+    url.search = '';
+    url.hash = '';
+    url.searchParams.set('wish', token);
+    shareTargetId = wishId;
+    shareUrl = url.toString();
+    shareReturnFocus = trigger || (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+    shareOrb.className = `share-orb orb-${wish.color} glow-${wish.color}`;
+    sharePreviewText.textContent = `“${wish.text}”`;
+    sharePreviewAuthor.textContent = wish.author;
+    copyShareLabel.textContent = '复制分享链接';
+    shareStatus.textContent = '';
+    systemShareButton.hidden = typeof navigator.share !== 'function';
+    closePopover(false);
+    shareModal.classList.add('is-open');
+    shareModal.setAttribute('aria-hidden', 'false');
+    setInert(shareModal, false);
+    document.body.classList.add('no-scroll');
+    window.setTimeout(() => {
+      if (shareModal.classList.contains('is-open')) copyShareLinkButton.focus({ preventScroll: true });
+    }, reducedMotion ? 30 : 140);
+  }
+
+  function closeShareModal(returnFocus = true) {
+    if (!shareModal.classList.contains('is-open')) return;
+    shareModal.classList.remove('is-open');
+    shareModal.setAttribute('aria-hidden', 'true');
+    setInert(shareModal, true);
+    document.body.classList.remove('no-scroll');
+    if (returnFocus && shareReturnFocus && document.contains(shareReturnFocus)) {
+      shareReturnFocus.focus({ preventScroll: true });
+    }
+    shareTargetId = null;
+    shareUrl = '';
+    shareStatus.textContent = '';
+  }
+
+  closeShareButton.addEventListener('click', () => closeShareModal(true));
+  $$('[data-close-share]', shareModal).forEach(el => el.addEventListener('click', () => closeShareModal(true)));
+
+  copyShareLinkButton.addEventListener('click', async () => {
+    if (!shareUrl) return;
+    const copied = await copyText(shareUrl);
+    if (copied) {
+      copyShareLabel.textContent = '已复制，发给朋友吧';
+      shareStatus.textContent = '分享链接已复制。朋友打开后，会在圣诞树上看到这枚星愿。';
+      Sound.popNote();
+    } else {
+      shareStatus.textContent = '复制没有成功，请长按或从地址栏手动复制链接。';
+    }
+  });
+
+  systemShareButton.addEventListener('click', async () => {
+    if (!shareUrl || typeof navigator.share !== 'function') return;
+    const wish = findWish(shareTargetId || '');
+    if (!wish) return;
+    try {
+      await navigator.share({
+        title: '一枚来自极光雪国的星愿',
+        text: `${wish.author} 把一枚星愿挂上了极光雪国：“${wish.text}”`,
+        url: shareUrl
+      });
+      shareStatus.textContent = '系统分享面板已打开。';
+    } catch (error) {
+      if (error && error.name !== 'AbortError') shareStatus.textContent = '系统分享暂不可用，可以改用复制链接。';
+    }
+  });
+
+  wishNotes.addEventListener('click', event => {
+    const button = event.target.closest('.wish-note-share');
+    if (!button) return;
+    openShareModal(button.dataset.shareWish, button);
   });
 
   /* ---------- writing a wish ---------- */
@@ -745,7 +924,7 @@
       const rect = postcard.getBoundingClientRect();
       domSparkles(rect.left + rect.width * .5, rect.top + 80, ['#ffe1a0', '#fff3d1', '#8debd0', '#ffb59f'], 16);
       window.setTimeout(() => {
-        if (postcard.classList.contains('is-sent')) $('#viewOrb').focus({ preventScroll: true });
+        if (postcard.classList.contains('is-sent')) shareWishButton.focus({ preventScroll: true });
       }, 420);
       window.setTimeout(() => {
         if (newestWishId === wish.id) {
@@ -766,6 +945,10 @@
     resetPostcardForm();
     renderWall();
     window.setTimeout(() => wishText.focus({ preventScroll: true }), 60);
+  });
+
+  shareWishButton.addEventListener('click', () => {
+    if (lastSentId) openShareModal(lastSentId, shareWishButton);
   });
 
   $('#viewOrb').addEventListener('click', () => {
@@ -948,23 +1131,28 @@
   });
 
   document.addEventListener('keydown', event => {
+    const shareOpen = shareModal.classList.contains('is-open');
     if (event.key === 'Escape') {
       if (!popover.hidden) { closePopover(true); return; }
+      if (shareOpen) { closeShareModal(true); return; }
       if (celebration.classList.contains('is-open')) { closeCelebration(true); return; }
     }
-    if (event.key === 'Tab' && celebration.classList.contains('is-open')) {
-      const focusables = focusableIn($('.celebration-card', celebration));
-      if (!focusables.length) return;
-      const first = focusables[0];
-      const last = focusables[focusables.length - 1];
-      const active = document.activeElement;
-      if (event.shiftKey && (active === first || !celebration.contains(active))) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && (active === last || !celebration.contains(active))) {
-        event.preventDefault();
-        first.focus();
-      }
+    if (event.key !== 'Tab') return;
+    const openModal = shareOpen
+      ? $('.share-card', shareModal)
+      : celebration.classList.contains('is-open') ? $('.celebration-card', celebration) : null;
+    if (!openModal) return;
+    const focusables = focusableIn(openModal);
+    if (!focusables.length) return;
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    const active = document.activeElement;
+    if (event.shiftKey && (active === first || !openModal.contains(active))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && (active === last || !openModal.contains(active))) {
+      event.preventDefault();
+      first.focus();
     }
   });
 
@@ -1766,8 +1954,30 @@
   syncOrbOptions();
   syncSoundButton();
   setInert(sentCard, true);
+  setInert(shareModal, true);
   FX.resize();
   if (!reducedMotion) FX.start();
+
+  // Arriving through a shared wish link? Let the gift introduce itself once
+  // the tree is painted — but never interrupt a visitor who has already
+  // started scrolling or typing.
+  function presentGuestWish() {
+    if (!guestWish) return;
+    if (window.scrollY > 80 || !popover.hidden || shareModal.classList.contains('is-open')) return;
+    if (celebration.classList.contains('is-open') || postcard.classList.contains('is-sent')) return;
+    const active = document.activeElement;
+    if (active && active !== document.body && active.matches && active.matches('input, textarea, button, a')) return;
+    const bauble = $$('.bauble', ornamentsGroup).find(el => el.dataset.wishId === guestWish.id);
+    if (!bauble) return;
+    openPopover(guestWish.id, bauble, { focus: false });
+    if (!reducedMotion) {
+      bauble.classList.remove('is-wiggling');
+      void bauble.getBoundingClientRect();
+      bauble.classList.add('is-wiggling');
+      window.setTimeout(() => bauble.classList.remove('is-wiggling'), 900);
+    }
+  }
+  if (guestWish) window.setTimeout(presentGuestWish, reducedMotion ? 180 : 950);
 
   // resume the sky once fonts have settled (dimensions can shift a little)
   if (document.fonts && document.fonts.ready) {

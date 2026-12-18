@@ -25,6 +25,8 @@
       <symbol id="ico-snowflake" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><path d="M12 2.5v19M3.8 7.25l16.4 9.5M20.2 7.25 3.8 16.75"/><path d="m9.6 4.5 2.4 1.8 2.4-1.8M9.6 19.5l2.4-1.8 2.4 1.8M4.2 10.4l.5-2.9-2.4-1.2M19.8 13.6l-.5 2.9 2.4 1.2M19.8 10.4l-.5-2.9 2.4-1.2M4.2 13.6l.5 2.9-2.4 1.2"/></g></symbol>
       <symbol id="ico-star-outline" viewBox="0 0 24 24"><path d="m12 2.8 2.8 5.8 6.4.9-4.6 4.5 1.1 6.4-5.7-3-5.7 3 1.1-6.4-4.6-4.5 6.4-.9L12 2.8Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
       <symbol id="ico-mail" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="1.5"/><path d="m3.5 7 8.5 6 8.5-6M8.2 12.4 4 16M15.8 12.4 20 16"/></g></symbol>
+      <symbol id="ico-share" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.5"/><circle cx="17.5" cy="5.5" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/><path d="m8.2 10.8 7-4M8.2 13.2l7 4"/></g></symbol>
+      <symbol id="ico-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11" height="12.5" rx="2"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h1.5"/></g></symbol>
       <symbol id="ico-sound" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M4 10v4h3.2l4.3 3.6V6.4L7.2 10H4Z" fill="currentColor" stroke="none"/><path d="M15 9.2c1.8 1.5 1.8 4.1 0 5.6M18 6.6c3.2 3 3.2 7.8 0 10.8"/></g></symbol>
 
       <!-- Advent window icons: all share one delicate engraved line style -->
@@ -739,11 +741,15 @@
                 <blockquote id="sentQuote"></blockquote>
                 <p class="sent-by">—— <span id="sentAuthor"></span></p>
                 <div class="sent-actions">
-                  <button class="btn btn-seal" id="viewOrb" type="button"><span>去抬头看看</span><svg aria-hidden="true"><use href="#ico-arrow-up"></use></svg></button>
-                  <button class="btn-text-light" id="writeAgain" type="button">再寄一枚</button>
+                  <button class="btn btn-seal" id="shareWish" type="button"><span>分享给朋友</span><svg aria-hidden="true"><use href="#ico-share"></use></svg></button>
+                  <div class="sent-links">
+                    <button class="btn-text-light" id="viewOrb" type="button">去抬头看看</button>
+                    <button class="btn-text-light" id="writeAgain" type="button">再寄一枚</button>
+                  </div>
                 </div>
               </div>
             </div>
+            <p class="postcard-caption"><span aria-hidden="true">✦</span> 星愿默认保存在本机，分享链接后朋友才能看见</p>
           </div>
         </div>
 
@@ -869,9 +875,10 @@
     <button class="pop-close" id="closePopover" type="button" aria-label="关闭这枚星愿">×</button>
     <div class="pop-head">
       <span class="pop-orb" id="popOrb" aria-hidden="true"></span>
-      <div><p class="pop-kicker">A WISH FROM THE TREE</p><b id="popAuthor">小满</b></div>
+      <div><p class="pop-kicker" id="popKicker">A WISH FROM THE TREE</p><b id="popAuthor">小满</b></div>
     </div>
     <p class="pop-text" id="popText"></p>
+    <button class="pop-action" id="popWishAction" type="button"><span>也寄一枚我的星愿</span><svg aria-hidden="true"><use href="#ico-arrow"></use></svg></button>
     <div class="pop-foot"><span id="popMeta">第 01 枚星愿球 · 12.18</span><span class="pop-sign">NOËL 24</span></div>
   </div>
 
@@ -888,6 +895,29 @@
       <p class="celebration-text">愿这 24 个微小的奇迹，<br>陪你走到下一个春天。</p>
       <button class="btn btn-gold" id="celebrateBtn" type="button"><span class="btn-label">收下这份祝福</span><span class="btn-icon" aria-hidden="true"><svg><use href="#ico-star4"></use></svg></span></button>
       <button class="btn-text-light celebration-reset" id="resetWindows" type="button">把窗重新关上</button>
+    </div>
+  </div>
+
+  <!-- Share the wish modal -->
+  <div class="share-modal" id="shareModal" aria-hidden="true">
+    <div class="share-scrim" data-close-share></div>
+    <div class="share-card" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
+      <button class="share-close" id="closeShare" type="button" aria-label="关闭分享">×</button>
+      <p class="eyebrow small">PASS THE STARLIGHT ON</p>
+      <h2 id="shareTitle">把这枚星愿，<br><span class="gold-italic">送给牵挂的人。</span></h2>
+      <div class="share-preview">
+        <span class="share-orb" id="shareOrb" aria-hidden="true"></span>
+        <p class="share-quote" id="sharePreviewText"></p>
+        <p class="share-author">—— <span id="sharePreviewAuthor"></span></p>
+        <p class="share-from"><svg aria-hidden="true"><use href="#ico-star4"></use></svg>来自极光雪国 · 星愿邮局</p>
+      </div>
+      <p class="share-hint">朋友打开链接，会在圣诞树上看到这枚星愿球；也可以寄出属于自己的那一枚。</p>
+      <div class="share-actions">
+        <button class="btn btn-gold" id="copyShareLink" type="button"><span class="btn-label" id="copyShareLabel">复制分享链接</span><span class="btn-icon" aria-hidden="true"><svg><use href="#ico-copy"></use></svg></span></button>
+        <button class="share-system" id="systemShare" type="button" hidden><svg aria-hidden="true"><use href="#ico-share"></use></svg><span>系统分享</span></button>
+      </div>
+      <p class="share-status" id="shareStatus" role="status" aria-live="polite"></p>
+      <p class="share-privacy">链接会包含这段心愿文字与落款，请只分享给你信任的人。</p>
     </div>
   </div>
 
