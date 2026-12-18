@@ -1,0 +1,5 @@
+﻿# Local-only junk; the site itself has no generated dependencies.
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.log

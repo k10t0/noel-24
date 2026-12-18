@@ -1,0 +1,899 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#05111b">
+  <meta name="description" content="NOËL 24 · 极光星愿邮局——在一年最长的夜里，把愿望挂上星空。一个可以点亮极光、寄出星愿、推开 24 扇圣诞橱窗的冬日互动页面。">
+  <title>NOËL 24 · 极光星愿邮局</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+  <a class="skip-link" href="#wishes">跳过片头，直接去寄星愿</a>
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- Inline icon sprite -->
+  <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="ico-star4" viewBox="0 0 24 24"><path d="M12 1.6c.7 5.9 4.5 9.7 10.4 10.4-5.9.7-9.7 4.5-10.4 10.4C11.3 16.5 7.5 12.7 1.6 12 7.5 11.3 11.3 7.5 12 1.6Z" fill="currentColor"/></symbol>
+      <symbol id="ico-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 5.5 19.5 12 13 18.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="ico-arrow-down" viewBox="0 0 24 24"><path d="M12 3.5v16M5.5 13 12 19.5 18.5 13" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="ico-arrow-up" viewBox="0 0 24 24"><path d="M12 20V4M5.5 10.5 12 4l6.5 6.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+      <symbol id="ico-snowflake" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><path d="M12 2.5v19M3.8 7.25l16.4 9.5M20.2 7.25 3.8 16.75"/><path d="m9.6 4.5 2.4 1.8 2.4-1.8M9.6 19.5l2.4-1.8 2.4 1.8M4.2 10.4l.5-2.9-2.4-1.2M19.8 13.6l-.5 2.9 2.4 1.2M19.8 10.4l-.5-2.9 2.4-1.2M4.2 13.6l.5 2.9-2.4 1.2"/></g></symbol>
+      <symbol id="ico-star-outline" viewBox="0 0 24 24"><path d="m12 2.8 2.8 5.8 6.4.9-4.6 4.5 1.1 6.4-5.7-3-5.7 3 1.1-6.4-4.6-4.5 6.4-.9L12 2.8Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></symbol>
+      <symbol id="ico-mail" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="1.5"/><path d="m3.5 7 8.5 6 8.5-6M8.2 12.4 4 16M15.8 12.4 20 16"/></g></symbol>
+      <symbol id="ico-sound" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M4 10v4h3.2l4.3 3.6V6.4L7.2 10H4Z" fill="currentColor" stroke="none"/><path d="M15 9.2c1.8 1.5 1.8 4.1 0 5.6M18 6.6c3.2 3 3.2 7.8 0 10.8"/></g></symbol>
+
+      <!-- Advent window icons: all share one delicate engraved line style -->
+      <symbol id="ico-cocoa" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 13h16v8a5 5 0 0 1-5 5h-6a5 5 0 0 1-5-5v-8ZM23 15h2.3a3 3 0 0 1 0 6H23M11 13v13M19 13v13M11 6c1.4 1.4 1.4 3.2 0 4.6M16 4.5c1.4 1.4 1.4 3.2 0 4.6M21 6c1.4 1.4 1.4 3.2 0 4.6"/></g></symbol>
+      <symbol id="ico-letter" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="4.5" y="8.5" width="23" height="16" rx="2.5"/><path d="m5.5 10 10.5 7.5L26.5 10"/><path d="M9 21c1.2-1.4 3.5-.8 3.5 1 0 1.4-3.5 4-3.5 4s-3.5-2.6-3.5-4c0-1.8 2.3-2.4 3.5-1Z" fill="currentColor" stroke="none"/></g></symbol>
+      <symbol id="ico-snowflake2" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M16 4v24M5.6 10l20.8 12M26.4 10 5.6 22"/><path d="m12.6 6.6 3.4 2.5 3.4-2.5M12.6 25.4l3.4-2.5 3.4 2.5M7 14.2l.7-4-3.3-1.7M25 17.8l-.7 4 3.3 1.7M25 14.2l-.7-4 3.3-1.7M7 17.8l.7 4-3.3 1.7"/></g></symbol>
+      <symbol id="ico-stocking" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5h11v9.5c0 2 1 3.8 2.5 5.2l2.2 2c2.3 2.2 1 6.3-2.2 6.3H18a6 6 0 0 1-4.2-1.7L8 21.5a2.7 2.7 0 0 1 3.8-3.8l1.4 1.4V8"/><path d="M10.5 9.5h12M22 10c1.5 1 3 1.6 5 1.5"/></g></symbol>
+      <symbol id="ico-music" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 23V9l13-3v14"/><path d="M13 12l13-3"/><ellipse cx="9" cy="23.5" rx="4" ry="3"/><ellipse cx="22" cy="20.5" rx="4" ry="3"/></g></symbol>
+      <symbol id="ico-heart" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M16 27S5 20.4 5 12.3A5.8 5.8 0 0 1 16 9a5.8 5.8 0 0 1 11 3.3C27 20.4 16 27 16 27Z"/><path d="M10 12.5c.4-1 1.2-1.5 2.4-1.5" stroke-linecap="round"/></g></symbol>
+      <symbol id="ico-gift" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><rect x="5" y="12" width="22" height="7" rx="1.2"/><path d="M7 19v8.5h18V19M16 12v15.5"/><path d="M16 12c-2.2-4.8-8.8-5.1-8.5-1.8.2 2.2 4.8 2.2 8.5 1.8ZM16 12c2.2-4.8 8.8-5.1 8.5-1.8-.2 2.2-4.8 2.2-8.5 1.8Z"/></g></symbol>
+      <symbol id="ico-bell" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 23.5h16c-2.3-2-2.7-4.2-2.7-7.4V14a5.3 5.3 0 0 0-10.6 0v2.1c0 3.2-.4 5.4-2.7 7.4Z"/><path d="M13.5 26.2c.6 1.4 1.4 2 2.5 2s2-.6 2.5-2M16 6V4M12.5 8.8c.8-1 2-1.5 3.5-1.5"/></g></symbol>
+      <symbol id="ico-tree" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="m16 4 5 6.5h-3L23 17h-4l5.5 7.5h-17L13 17h-4l5-6.5h-3L16 4ZM16 24.5V29"/><path d="M11.5 19h9M13 12h6" opacity=".5"/></g></symbol>
+      <symbol id="ico-candle" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M11 15h10v12H11zM8.5 27h15M16 15v-2"/><path d="M16 12c-2.8-2.7-2.5-5.3 0-8 2.5 2.7 2.8 5.3 0 8Z"/><path d="M23 8c1.5 1.4 1.5 3 0 4.5M7.5 8c1.5 1.4 1.5 3 0 4.5" opacity=".55"/></g></symbol>
+      <symbol id="ico-snowman" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 15.5a5 5 0 1 0 0-10 5 5 0 0 0 0 10ZM16 29a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z"/><path d="M9.5 10.5h13M12.5 6.5h7v4h-7zM16 12.5l2-.8-1.8 2M13 12.5h1M18 12.5h1M13.8 19.8h.1M18.2 19.8h.1M14.5 23.5c1 1 2 1 3 0M4.5 20l6-2.5M27.5 20 21.5 17.5"/></g></symbol>
+      <symbol id="ico-moon" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M24.5 21.8A11 11 0 0 1 10.2 7.5a11 11 0 1 0 14.3 14.3Z"/><path d="M23 7.5v4M21 9.5h4M9 14v2M8 15h2" stroke-linecap="round"/></g></symbol>
+      <symbol id="ico-book" viewBox="0 0 32 32"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M16 9.5c-3-2-6.5-2.4-11-1.7v17c4.5-.7 8-.3 11 1.7 3-2 6.5-2.4 11-1.7v-17c-4.5-.7-8-.3-11 1.7ZM16 9.5v17M9.5 12.5c1.4-.1 2.6 0 3.7.4M9.5 16.5c1.4-.1 2.6 0 3.7.4M19 12.5c1.1-.4 2.3-.5 3.7-.4M19 16.5c1.1-.4 2.3-.5 3.7-.4"/></g></symbol>
+    </defs>
+  </svg>
+
+  <!-- Fixed site header -->
+  <header class="site-header" id="siteHeader">
+    <a class="brand" href="#home" aria-label="NOËL 24 · 极光星愿邮局，回到首页">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="18.2" fill="none" stroke="currentColor" stroke-width="1"/><path d="M20 7.5c.9 6.9 5.6 11.6 12.5 12.5C25.6 20.9 20.9 25.6 20 32.5 19.1 25.6 14.4 20.9 7.5 20 14.4 19.1 19.1 14.4 20 7.5Z" fill="currentColor"/></svg>
+      </span>
+      <span class="brand-type"><b>NOËL <i>24</i></b><small>AURORA WISH POST</small></span>
+    </a>
+    <nav class="site-nav" aria-label="主导航">
+      <a href="#home" class="is-active">极光雪国</a>
+      <a href="#wishes">星愿邮局</a>
+      <a href="#windows">雪夜橱窗</a>
+    </nav>
+    <div class="header-tools">
+      <button class="sound-toggle" id="soundToggle" type="button" aria-pressed="true" aria-label="开启或关闭雪夜留声">
+        <span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span class="sound-label">雪夜留声</span>
+      </button>
+      <a class="header-wish" href="#wishes" data-open-wish>
+        <svg aria-hidden="true"><use href="#ico-mail"></use></svg>
+        <span>许个愿</span>
+      </a>
+    </div>
+  </header>
+
+  <main>
+    <!-- =========================================================
+         ACT I · THE AURORA KINGDOM
+    ========================================================== -->
+    <section class="hero" id="home" aria-labelledby="heroTitle">
+      <canvas id="skyCanvas" class="hero-canvas sky-canvas" aria-hidden="true"></canvas>
+      <div class="hero-celestial" aria-hidden="true"></div>
+
+      <div class="hero-art">
+        <svg id="sceneArt" class="scene-art" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" role="group" aria-label="极光雪国夜景：一棵挂着星愿球的圣诞树，以及雪地里的村庄与月亮" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="moonHalo" cx="50%" cy="50%" r="50%">
+              <stop offset="0" stop-color="#ffe9b8" stop-opacity=".42"/>
+              <stop offset=".32" stop-color="#ffdf9f" stop-opacity=".16"/>
+              <stop offset="1" stop-color="#ffdf9f" stop-opacity="0"/>
+            </radialGradient>
+            <radialGradient id="moonBody" cx="36%" cy="30%" r="78%">
+              <stop offset="0" stop-color="#fffdf0"/>
+              <stop offset=".42" stop-color="#f9e8bd"/>
+              <stop offset=".78" stop-color="#d2bb8a"/>
+              <stop offset="1" stop-color="#9c8964"/>
+            </radialGradient>
+            <clipPath id="moonClip"><circle cx="0" cy="0" r="82"/></clipPath>
+            <radialGradient id="treeAura" cx="50%" cy="50%" r="50%">
+              <stop offset="0" stop-color="#ffd98f" stop-opacity=".25"/>
+              <stop offset=".48" stop-color="#67d9be" stop-opacity=".10"/>
+              <stop offset="1" stop-color="#67d9be" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="gMist" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#a5d8df" stop-opacity="0"/>
+              <stop offset=".55" stop-color="#a5d8df" stop-opacity=".18"/>
+              <stop offset="1" stop-color="#a5d8df" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="gMtFar" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#284c63"/>
+              <stop offset=".55" stop-color="#143549"/>
+              <stop offset="1" stop-color="#0a2130"/>
+            </linearGradient>
+            <linearGradient id="gMtNear" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#173d4d"/>
+              <stop offset=".6" stop-color="#0c2a39"/>
+              <stop offset="1" stop-color="#071925"/>
+            </linearGradient>
+            <linearGradient id="gSnowPeak" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#e7f8fc"/>
+              <stop offset=".55" stop-color="#a7d2df"/>
+              <stop offset="1" stop-color="#648ea6"/>
+            </linearGradient>
+            <linearGradient id="gSnowField" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#a6d2df"/>
+              <stop offset=".25" stop-color="#6fa0b8"/>
+              <stop offset=".68" stop-color="#2c5269"/>
+              <stop offset="1" stop-color="#112b3d"/>
+            </linearGradient>
+            <linearGradient id="gSnowBank" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#8fbcd0"/>
+              <stop offset=".16" stop-color="#527f99"/>
+              <stop offset=".52" stop-color="#1e4058"/>
+              <stop offset="1" stop-color="#081b2a"/>
+            </linearGradient>
+            <linearGradient id="gSnowRim" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#b7dce6" stop-opacity=".1"/>
+              <stop offset=".38" stop-color="#e2f6fa" stop-opacity=".8"/>
+              <stop offset=".7" stop-color="#d7f3fa" stop-opacity=".68"/>
+              <stop offset="1" stop-color="#d7f3fa" stop-opacity=".12"/>
+            </linearGradient>
+            <linearGradient id="gSnowRoof" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#f3fcff"/>
+              <stop offset=".55" stop-color="#c7e6ef"/>
+              <stop offset="1" stop-color="#8eb8cb"/>
+            </linearGradient>
+            <linearGradient id="gSnowman" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#f0fbfd"/>
+              <stop offset=".45" stop-color="#b7dce9"/>
+              <stop offset="1" stop-color="#5e8ca5"/>
+            </linearGradient>
+            <radialGradient id="gWindow" cx="50%" cy="42%" r="70%">
+              <stop offset="0" stop-color="#fff4c8"/>
+              <stop offset=".5" stop-color="#ffd079"/>
+              <stop offset="1" stop-color="#e3934d"/>
+            </radialGradient>
+            <linearGradient id="gGold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#fff1bd"/>
+              <stop offset=".48" stop-color="#eec474"/>
+              <stop offset="1" stop-color="#b3803f"/>
+            </linearGradient>
+            <radialGradient id="gStar" cx="50%" cy="45%" r="60%">
+              <stop offset="0" stop-color="#fffef0"/>
+              <stop offset=".42" stop-color="#ffe9a7"/>
+              <stop offset="1" stop-color="#dfa953"/>
+            </radialGradient>
+            <radialGradient id="gStarGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0" stop-color="#fff3c0" stop-opacity=".72"/>
+              <stop offset=".36" stop-color="#ffd477" stop-opacity=".24"/>
+              <stop offset="1" stop-color="#ffce6a" stop-opacity="0"/>
+            </radialGradient>
+            <linearGradient id="tierTop" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#398b72"/>
+              <stop offset=".45" stop-color="#165d50"/>
+              <stop offset="1" stop-color="#0a3c37"/>
+            </linearGradient>
+            <linearGradient id="tierMid" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#2e7d69"/>
+              <stop offset=".45" stop-color="#115448"/>
+              <stop offset="1" stop-color="#083632"/>
+            </linearGradient>
+            <linearGradient id="tierLow" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#276e5e"/>
+              <stop offset=".45" stop-color="#0d4a40"/>
+              <stop offset="1" stop-color="#062f2c"/>
+            </linearGradient>
+            <linearGradient id="gPineBig" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#1c5c55"/>
+              <stop offset=".5" stop-color="#0b3839"/>
+              <stop offset="1" stop-color="#051e29"/>
+            </linearGradient>
+            <linearGradient id="wallA" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#284751"/>
+              <stop offset="1" stop-color="#152f3a"/>
+            </linearGradient>
+            <linearGradient id="wallB" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#603941"/>
+              <stop offset="1" stop-color="#3f252f"/>
+            </linearGradient>
+            <linearGradient id="wallC" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#584d3c"/>
+              <stop offset="1" stop-color="#342f2a"/>
+            </linearGradient>
+            <linearGradient id="gTrunk" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#5d4635"/>
+              <stop offset=".5" stop-color="#342b2a"/>
+              <stop offset="1" stop-color="#1a1d22"/>
+            </linearGradient>
+            <linearGradient id="gIcePath" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#173e52" stop-opacity=".7"/>
+              <stop offset="1" stop-color="#0e2739" stop-opacity=".25"/>
+            </linearGradient>
+            <linearGradient id="gSleigh" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#ffe3a0" stop-opacity=".25"/>
+              <stop offset="1" stop-color="#fff3cb" stop-opacity=".95"/>
+            </linearGradient>
+            <radialGradient id="orb-gold" cx="34%" cy="28%" r="78%">
+              <stop offset="0" stop-color="#fff6d8"/><stop offset=".33" stop-color="#f6ce7d"/><stop offset=".7" stop-color="#c99543"/><stop offset="1" stop-color="#7e5020"/>
+            </radialGradient>
+            <radialGradient id="orb-mint" cx="34%" cy="28%" r="78%">
+              <stop offset="0" stop-color="#e5fff5"/><stop offset=".33" stop-color="#84ebc9"/><stop offset=".7" stop-color="#2b9e85"/><stop offset="1" stop-color="#0e5048"/>
+            </radialGradient>
+            <radialGradient id="orb-red" cx="34%" cy="28%" r="78%">
+              <stop offset="0" stop-color="#ffd4c5"/><stop offset=".33" stop-color="#f2746d"/><stop offset=".7" stop-color="#b92f3f"/><stop offset="1" stop-color="#621124"/>
+            </radialGradient>
+            <radialGradient id="orb-blue" cx="34%" cy="28%" r="78%">
+              <stop offset="0" stop-color="#e4f3ff"/><stop offset=".33" stop-color="#8bc3f4"/><stop offset=".7" stop-color="#3c69b5"/><stop offset="1" stop-color="#1b2f63"/>
+            </radialGradient>
+            <radialGradient id="orb-pearl" cx="34%" cy="28%" r="78%">
+              <stop offset="0" stop-color="#ffffff"/><stop offset=".36" stop-color="#e9f3f0"/><stop offset=".72" stop-color="#b6d0d4"/><stop offset="1" stop-color="#708e9d"/>
+            </radialGradient>
+            <filter id="blur4" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
+            <filter id="blur8" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="8"/></filter>
+            <filter id="blur14" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="14"/></filter>
+            <filter id="winGlow" x="-150%" y="-150%" width="400%" height="400%"><feGaussianBlur stdDeviation="7"/></filter>
+            <filter id="orbGlow" x="-180%" y="-180%" width="460%" height="460%"><feGaussianBlur stdDeviation="5.5"/></filter>
+            <filter id="softShadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="5" stdDeviation="4" flood-color="#020c14" flood-opacity=".45"/></filter>
+
+            <!-- Foreground pine -->
+            <g id="pineBig">
+              <ellipse cx="0" cy="3" rx="35" ry="8" fill="#02101a" opacity=".55"/>
+              <rect x="-4" y="-34" width="8" height="37" fill="#302a29"/>
+              <path d="M0 -202 C-7 -182 -15 -167 -25 -152 C-22 -150 -19 -149 -16 -149 C-25 -128 -33 -111 -43 -96 C-37 -96 -34 -96 -30 -100 C-39 -80 -49 -64 -60 -52 C-53 -51 -47 -52 -42 -57 C-48 -39 -57 -24 -70 -11 C-37 -6 37 -6 70 -11 C57 -24 48 -39 42 -57 C47 -52 53 -51 60 -52 C49 -64 39 -80 30 -100 C34 -96 37 -96 43 -96 C33 -111 25 -128 16 -149 C19 -149 22 -150 25 -152 C15 -167 7 -182 0 -202Z" fill="url(#gPineBig)"/>
+              <path d="M0 -198 C-8 -172 -19 -154 -26 -143 M-6 -167 C-18 -137 -32 -111 -42 -92 M-16 -137 C-30 -105 -45 -77 -57 -55 M-27 -99 C-42 -66 -55 -38 -66 -18M0 -198 C8 -172 19 -154 26 -143 M8 -163 C19 -133 32 -111 40 -92 M18 -131 C30 -101 43 -75 56 -55 M29 -92 C41 -63 55 -37 65 -17" fill="none" stroke="#79b9ad" stroke-width="1.3" opacity=".22" stroke-linecap="round"/>
+              <path d="M0 -200 C-10 -175 -19 -160 -23 -151 M-10 -158 C-20 -132 -32 -112 -38 -97 M-21 -121 C-34 -92 -46 -69 -56 -53 M-32 -83 C-46 -54 -56 -31 -64 -15" fill="none" stroke="#dff6fb" stroke-width="3.2" stroke-linecap="round" opacity=".46"/>
+              <path d="M24 -152l-9 5M40 -97l-11 5M55 -54l-12 6M61 -17l-11 5" stroke="#e5f8fc" stroke-width="3.4" stroke-linecap="round" opacity=".5"/>
+            </g>
+
+            <!-- Distant pine -->
+            <g id="pineSimple">
+              <path d="M0 0 L-10 23 L-5 22 L-18 43 L-10 42 L-25 65 L-14 63 L-31 91 L31 91 L14 63 L25 65 L10 42 L18 43 L5 22 L10 23 Z" fill="currentColor"/>
+              <path d="M0 4 L-7 22 M-4 24 L-13 41 M-8 46 L-18 62 M-13 67 L-23 86" fill="none" stroke="#bfe9ef" stroke-width="1.6" stroke-linecap="round" opacity=".26"/>
+            </g>
+
+            <!-- Nordic house A -->
+            <g id="houseA">
+              <ellipse cx="0" cy="3" rx="51" ry="8" fill="#03121c" opacity=".45"/>
+              <rect x="-31" y="-44" width="62" height="46" fill="url(#wallA)"/>
+              <path d="M-21 -44V0M-8 -44V0M8 -44V0M21 -44V0" stroke="#081a24" stroke-width=".8" opacity=".45"/>
+              <path d="M-43 -42L0 -86L43 -42Z" fill="#0a2531"/>
+              <path d="M-47 -41C-36 -46 -27 -50 -18 -59C-9 -67 -4 -79 0 -88C5 -77 12 -64 22 -57C32 -51 41 -48 47 -41C35 -42 25 -46 14 -42C4 -46 -5 -46 -14 -41C-25 -47 -36 -43 -47 -41Z" fill="url(#gSnowRoof)"/>
+              <path d="M-47 -41C-37 -40 -27 -44 -14 -41C-5 -46 4 -46 14 -42C25 -46 35 -43 47 -41" fill="none" stroke="#f4fdff" stroke-width="1.6" opacity=".7"/>
+              <rect x="15" y="-81" width="9" height="21" rx="1" fill="#17323d"/>
+              <ellipse cx="19.5" cy="-81" rx="6" ry="2.5" fill="#eaf8fc"/>
+              <g filter="url(#winGlow)" opacity=".85">
+                <rect x="-21" y="-34" width="14" height="17" rx="1.5" fill="#ffc96f"/>
+                <rect x="4" y="-34" width="14" height="17" rx="1.5" fill="#ffc96f"/>
+              </g>
+              <rect x="-21" y="-34" width="14" height="17" rx="1.5" fill="url(#gWindow)"/>
+              <rect x="4" y="-34" width="14" height="17" rx="1.5" fill="url(#gWindow)"/>
+              <path d="M-14 -34V-17M-21 -26H-7M11 -34V-17M4 -26H18" stroke="#80512f" stroke-width="1" opacity=".72"/>
+              <path d="M-5.5 2V-10a5.5 5.5 0 0 1 11 0V2Z" fill="#0c2630"/>
+              <circle cx="2.5" cy="-6" r=".9" fill="#f2cf8e"/>
+              <path d="M-31 -3H31" stroke="#dff4fa" stroke-width="2" opacity=".35"/>
+              <path class="smoke" d="M20 -86C16 -94 27 -99 22 -108C19 -114 25 -118 24 -124" fill="none" stroke="#cde4e9" stroke-width="2.4" stroke-linecap="round" opacity=".28"/>
+            </g>
+
+            <!-- Nordic house B -->
+            <g id="houseB">
+              <ellipse cx="0" cy="3" rx="44" ry="7" fill="#03121c" opacity=".45"/>
+              <rect x="-26" y="-38" width="52" height="40" fill="url(#wallB)"/>
+              <path d="M-18 -38V2M-5 -38V2M8 -38V2M19 -38V2" stroke="#1d1319" stroke-width=".8" opacity=".4"/>
+              <path d="M-37 -36L0 -77L37 -36Z" fill="#091f2b"/>
+              <path d="M-40 -35C-31 -40 -22 -44 -15 -52C-8 -60 -3 -70 0 -79C4 -68 10 -57 19 -50C27 -44 34 -41 40 -35C29 -36 21 -39 12 -36C4 -40 -4 -40 -12 -35C-22 -40 -32 -37 -40 -35Z" fill="url(#gSnowRoof)"/>
+              <path d="M-40 -35C-32 -34 -23 -38 -12 -35C-4 -40 4 -40 12 -36C21 -39 30 -37 40 -35" fill="none" stroke="#f4fdff" stroke-width="1.4" opacity=".7"/>
+              <rect x="-7" y="-74" width="8" height="20" rx="1" fill="#18303b"/>
+              <ellipse cx="-3" cy="-74" rx="5.5" ry="2.2" fill="#eaf8fc"/>
+              <g filter="url(#winGlow)" opacity=".8"><path d="M-16 -26a10 10 0 0 1 20 0v15h-20Z" fill="#ffc86b"/></g>
+              <path d="M-16 2V-25a10 10 0 0 1 20 0V2Z" fill="url(#gWindow)"/>
+              <path d="M-6 -34V2M-16 -18H4" stroke="#734627" stroke-width="1.1" opacity=".75"/>
+              <path d="M6 -2V-14a5.5 5.5 0 0 1 11 0V-2Z" fill="#0d2630"/>
+              <circle cx="14" cy="-9" r=".8" fill="#f0ca84"/>
+              <circle cx="26" cy="-2" r="6.5" fill="#174b43"/>
+              <circle cx="26" cy="-2" r="6.5" fill="none" stroke="#3f8f77" stroke-width="1.3" stroke-dasharray="2 2.7" opacity=".8"/>
+              <path d="M22 -6c1 2 5 3 8 1" stroke="#d75454" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+              <path d="M-26 -1H26" stroke="#dff4fa" stroke-width="2" opacity=".35"/>
+              <path class="smoke" d="M-3 -78C-6 -86 4 -90 0 -98C-3 -104 3 -108 2 -114" fill="none" stroke="#cde4e9" stroke-width="2.2" stroke-linecap="round" opacity=".26"/>
+            </g>
+
+            <!-- Nordic house C -->
+            <g id="houseC">
+              <ellipse cx="0" cy="3" rx="48" ry="8" fill="#03121c" opacity=".45"/>
+              <rect x="-28" y="-34" width="56" height="36" fill="url(#wallC)"/>
+              <path d="M-39 -32L0 -71L39 -32Z" fill="#0a202b"/>
+              <path d="M-43 -31C-34 -36 -25 -40 -16 -47C-8 -54 -2 -64 0 -73C5 -61 10 -51 20 -45C29 -39 36 -37 43 -31C32 -32 23 -35 13 -32C4 -36 -4 -36 -13 -32C-23 -37 -34 -34 -43 -31Z" fill="url(#gSnowRoof)"/>
+              <path d="M-43 -31C-34 -30 -24 -34 -13 -32C-4 -36 4 -36 13 -32C23 -35 32 -33 43 -31" fill="none" stroke="#f4fdff" stroke-width="1.4" opacity=".7"/>
+              <g filter="url(#winGlow)" opacity=".8"><rect x="-17" y="-25" width="11" height="14" rx="1" fill="#ffc96f"/><rect x="5" y="-25" width="11" height="14" rx="1" fill="#ffc96f"/></g>
+              <rect x="-17" y="-25" width="11" height="14" rx="1" fill="url(#gWindow)"/>
+              <rect x="5" y="-25" width="11" height="14" rx="1" fill="url(#gWindow)"/>
+              <path d="M-11.5 -25V-11M-17 -18H-6M10.5 -25V-11M5 -18H16" stroke="#76502c" stroke-width=".9" opacity=".65"/>
+              <path d="M-5 2V-9a5 5 0 0 1 10 0V2Z" fill="#0b242d"/>
+              <path d="M-28 -1H28" stroke="#dff4fa" stroke-width="2" opacity=".32"/>
+              <path class="smoke" d="M10 -71C7 -78 17 -83 13 -91" fill="none" stroke="#cde4e9" stroke-width="2.1" stroke-linecap="round" opacity=".25"/>
+            </g>
+
+            <!-- Stone chapel & clock tower -->
+            <g id="chapel">
+              <ellipse cx="0" cy="3" rx="57" ry="9" fill="#03121c" opacity=".48"/>
+              <rect x="-38" y="-51" width="76" height="53" fill="url(#wallA)"/>
+              <path d="M-48 -49L0 -91L48 -49Z" fill="#0a222e"/>
+              <path d="M-52 -48C-40 -53 -31 -57 -21 -65C-11 -73 -4 -83 0 -93C5 -82 13 -70 24 -63C35 -55 44 -53 52 -48C40 -49 29 -53 16 -49C6 -53 -5 -53 -15 -48C-28 -54 -40 -50 -52 -48Z" fill="url(#gSnowRoof)"/>
+              <rect x="-13" y="-104" width="26" height="53" fill="url(#wallB)"/>
+              <path d="M-18 -102L0 -142L18 -102Z" fill="#0b2230"/>
+              <path d="M-18 -102L0 -142L14 -109C9 -109 4 -105 1 -100C-4 -105 -10 -105 -18 -102Z" fill="url(#gSnowRoof)"/>
+              <circle cx="0" cy="-87" r="8.4" fill="#f5e5bb" stroke="#9a7b4b" stroke-width="1.2"/>
+              <path d="M0 -93V-87L4 -84" stroke="#5e4a32" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+              <path d="M-5 2V-20a5 5 0 0 1 10 0V2Z" fill="url(#gWindow)"/>
+              <g filter="url(#winGlow)" opacity=".8">
+                <path d="M-17 2V-23a5 5 0 0 1 10 0V2ZM7 2V-23a5 5 0 0 1 10 0V2Z" fill="#ffc96f"/>
+                <rect x="-4" y="-61" width="8" height="13" rx="4" fill="#ffc96f"/>
+              </g>
+              <path d="M-17 2V-23a5 5 0 0 1 10 0V2ZM7 2V-23a5 5 0 0 1 10 0V2Z" fill="url(#gWindow)"/>
+              <path d="M-4 -61V-48M-4 -48a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" fill="url(#gWindow)"/>
+              <path d="M-38 -3H38" stroke="#dff4fa" stroke-width="2" opacity=".3"/>
+              <g class="chapel-star" transform="translate(0 -148)" fill="#ffe8a6">
+                <path d="M0 -9C.7 -3 3 -.7 9 0 3 .7.7 3 0 9-.7 3-3 .7-9 0-3 -.7-.7 -3 0 -9Z"/>
+              </g>
+              <circle cx="0" cy="-148" r="14" fill="#ffd886" opacity=".22" filter="url(#blur4)"/>
+            </g>
+
+            <!-- Little lantern post -->
+            <g id="lampPost">
+              <ellipse cx="0" cy="2" rx="13" ry="4" fill="#02111b" opacity=".5"/>
+              <path d="M0 0V-56M0 -56C0 -66 8 -66 11 -62" fill="none" stroke="#112b35" stroke-width="2.6" stroke-linecap="round"/>
+              <path d="M7 -60H15L13 -49H9Z" fill="#ffd889"/>
+              <path d="M6 -60h10M8 -64h6l2 4H6Z" fill="#102b35" stroke="#102b35" stroke-width="1.2" stroke-linejoin="round"/>
+              <circle cx="11" cy="-54" r="14" fill="#ffd582" opacity=".38" filter="url(#blur8)"/>
+              <ellipse cx="4" cy="1" rx="16" ry="3" fill="#f8d99a" opacity=".15" filter="url(#blur4)"/>
+            </g>
+
+            <!-- Snowman -->
+            <g id="snowman">
+              <ellipse cx="0" cy="2" rx="30" ry="7" fill="#02111b" opacity=".5"/>
+              <path d="M-15 -28C-26 -34 -32 -28 -34 -22M15 -28C26 -34 33 -28 35 -22" fill="none" stroke="#3c3b33" stroke-width="2.2" stroke-linecap="round"/>
+              <circle cx="0" cy="-19" r="18" fill="url(#gSnowman)"/>
+              <circle cx="0" cy="-47" r="13" fill="url(#gSnowman)"/>
+              <rect x="-10" y="-71" width="20" height="17" rx="1.5" fill="#0d2330"/>
+              <ellipse cx="0" cy="-67" rx="16" ry="3.2" fill="#0b1d28"/>
+              <path d="M-11 -59C-4 -55 3 -55 11 -59L12 -47L5 -48L5 -41L-5 -41L-5 -48L-12 -48Z" fill="#cf4e4f"/>
+              <path d="M9 -55L16 -41L11 -40L7 -53Z" fill="#b94346"/>
+              <circle cx="-4.7" cy="-50" r="1.5" fill="#11262e"/>
+              <circle cx="4.7" cy="-50" r="1.5" fill="#11262e"/>
+              <path d="M0 -47L10 -44L0 -42Z" fill="#f2a04c"/>
+              <path d="M-6.2 -43.2c2.4 1.8 4.8 2 7.4.3" fill="none" stroke="#31464d" stroke-width="1.1" stroke-linecap="round"/>
+              <circle cx="0" cy="-23" r="1.6" fill="#29434e"/>
+              <circle cx="0" cy="-15" r="1.6" fill="#29434e"/>
+              <path d="M-19 -14c4 4 9 5 13 3" fill="none" stroke="#f1fbfd" stroke-width="2.2" stroke-linecap="round" opacity=".42"/>
+            </g>
+          </defs>
+
+          <!-- Moon and its little orbit -->
+          <g class="moon-group" transform="translate(1240 206)">
+            <circle r="210" fill="url(#moonHalo)"/>
+            <circle r="85" fill="#ffe8af" opacity=".16" filter="url(#blur8)"/>
+            <circle r="82" fill="url(#moonBody)"/>
+            <g clip-path="url(#moonClip)" opacity=".24" fill="#806f55">
+              <ellipse cx="-26" cy="-23" rx="18" ry="14" transform="rotate(-20 -26 -23)"/>
+              <circle cx="19" cy="-37" r="8"/>
+              <ellipse cx="31" cy="6" rx="21" ry="13" transform="rotate(25 31 6)"/>
+              <circle cx="-36" cy="24" r="9"/>
+              <circle cx="-8" cy="45" r="12"/>
+              <circle cx="9" cy="-8" r="4"/>
+              <circle cx="50" cy="-28" r="5"/>
+            </g>
+            <circle r="82" fill="none" stroke="#fff6d8" stroke-opacity=".5" stroke-width=".9"/>
+            <ellipse rx="132" ry="33" fill="none" stroke="#f9dca3" stroke-opacity=".27" stroke-width=".9" transform="rotate(-23)"/>
+            <circle cx="119" cy="-58" r="3.2" fill="#ffe7a9"/>
+            <circle cx="119" cy="-58" r="10" fill="#ffdf9b" opacity=".25" filter="url(#blur4)"/>
+          </g>
+
+          <!-- Slow night clouds -->
+          <g class="clouds">
+            <path class="cloud cloud-a" d="M-80 330C20 300 84 330 160 316C230 303 280 276 370 286C440 294 480 320 550 314C610 309 660 300 720 312C650 335 590 342 520 342C440 342 390 364 300 358C210 353 150 342 80 354C25 364 -25 352 -80 356Z" fill="#8fbaca" opacity=".09" filter="url(#blur8)"/>
+            <path class="cloud cloud-b" d="M900 360C970 322 1020 326 1080 307C1150 285 1200 305 1260 300C1320 294 1375 315 1450 300C1490 293 1510 300 1540 310L1540 360C1460 350 1400 366 1320 360C1230 352 1190 368 1100 366C1020 364 970 376 900 360Z" fill="#c5b9e0" opacity=".08" filter="url(#blur14)"/>
+          </g>
+
+          <!-- Layered mountains -->
+          <g class="mountains">
+            <!-- wide-screen continuations (outside the 16:10 canvas, ready for ultra-wide skies) -->
+            <path d="M-2400 716C-1900 654 -1420 596 -1040 628C-800 648 -600 602 -390 630C-250 648 -120 655 -20 680L-20 770H-2400Z" fill="url(#gMtNear)"/>
+            <path d="M-20 700V648l70-44 44 20 26-38 72 43 58 20 63 20 70-42 56-24 41-35 32 26 37-16 49 29 48 35 37 5 34-21 53-37 43 12 48-28 33 18 49-28 46 22 44-25 38-24 32 5 45 31 27 20 33-16 27 1v128Z" fill="url(#gMtFar)"/>
+            <!-- A thin moonlit silver line where the far range meets the sky -->
+            <path d="M-20 648l70-44 44 20 26-38 72 43 58 20 63 20 70-42 56-24 41-35 32 26 37-16 49 29 48 35 37 5 34-21 53-37 43 12 48-28 33 18 49-28 46 22 44-25 38-24 32 5 45 31 27 20 33-16 27 1" fill="none" stroke="#b6dce8" stroke-opacity=".16" stroke-width="1.1"/>
+            <path d="M-20 760V688l64-37 39 9 66-48 40 27 58-21 43 34 71 11 57-32 53 27 54-14 49 21 61-28 68 18 61-27 67 17 51 24 67-38 50 14 55 19 58-23 58 13 74-38 53 28 40 8 55 31 53-11 48 18v79Z" fill="url(#gMtNear)"/>
+            <path d="M-20 688l64-37 39 9 66-48 40 27 58-21 43 34 71 11 57-32 53 27 54-14 49 21 61-28 68 18 61-27 67 17 51 24 67-38 50 14 55 19 58-23 58 13 74-38 53 28 40 8 55 31 53-11 48 18" fill="none" stroke="#cae7ef" stroke-opacity=".18" stroke-width="1.1"/>
+            <rect x="0" y="548" width="1440" height="165" fill="url(#gMist)"/>
+            <g id="backPines" aria-hidden="true"></g>
+          </g>
+
+          <!-- Valley snowfield -->
+          <path d="M-2600 712C-1900 684 -900 686 -30 702L1440 680V920H-2600Z" fill="url(#gSnowField)"/>
+          <path class="snowfield" d="M-30 718C180 663 380 655 543 679C690 701 790 676 940 679C1100 681 1260 663 1470 688V900H-30Z" fill="url(#gSnowField)"/>
+          <g opacity=".47" filter="url(#blur14)">
+            <ellipse cx="1010" cy="726" rx="220" ry="22" fill="#6fe5cb" opacity=".2"/>
+            <ellipse cx="1220" cy="722" rx="160" ry="18" fill="#c3a9ff" opacity=".15"/>
+            <ellipse cx="705" cy="735" rx="140" ry="16" fill="#ffd68d" opacity=".22"/>
+          </g>
+          <path d="M750 786C764 756 794 738 835 735C874 733 901 744 934 735C973 725 998 711 1036 708" fill="none" stroke="#b8dce8" stroke-opacity=".19" stroke-width="30" stroke-linecap="round"/>
+          <path d="M750 786C764 756 794 738 835 735C874 733 901 744 934 735C973 725 998 711 1036 708" fill="none" stroke="#e4f8fb" stroke-opacity=".25" stroke-width="1.3" stroke-linecap="round" stroke-dasharray="1 12"/>
+
+          <!-- Village -->
+          <g class="village">
+            <ellipse cx="616" cy="749" rx="34" ry="4" fill="#ffc96c" opacity=".18" filter="url(#blur8)"/>
+            <ellipse cx="708" cy="760" rx="52" ry="5" fill="#ffc96c" opacity=".2" filter="url(#blur8)"/>
+            <ellipse cx="789" cy="762" rx="42" ry="4" fill="#ffc96c" opacity=".18" filter="url(#blur8)"/>
+            <use href="#houseC" transform="translate(539 763) scale(.8)"/>
+            <use href="#chapel" transform="translate(626 760) scale(.92)"/>
+            <use href="#houseA" transform="translate(706 767) scale(.94)"/>
+            <use href="#houseB" transform="translate(791 768) scale(.86)"/>
+            <use href="#houseC" transform="translate(1344 760) scale(.92)"/>
+            <use href="#houseA" transform="translate(1411 770) scale(.72)"/>
+          </g>
+
+          <!-- Christmas tree -->
+          <g id="christmasTree">
+            <ellipse class="tree-aura" cx="1064" cy="460" rx="355" ry="360" fill="url(#treeAura)"/>
+            <ellipse cx="1064" cy="767" rx="160" ry="22" fill="#031521" opacity=".55" filter="url(#blur8)"/>
+            <path d="M1053 729H1075L1078 784H1050Z" fill="url(#gTrunk)"/>
+            <path d="M1060 741V781M1068 738V782" stroke="#9a7a55" stroke-width="1" opacity=".2"/>
+            <g class="tree-tiers">
+              <!-- tier 6 -->
+              <g class="tier tier-6" transform="translate(1064 596)">
+                <path d="M0 0C28.6 23.3 119 81.5 171.4 139.7C199.9 163 223.7 178.5 238 194C219 197.9 190.4 201.8 166.6 180.4C152.3 203.7 123.8 209.5 100 184.3C83.3 207.6 47.6 213.4 26.2 192.1C16.7 201.8 7.1 201.8 0 195.9C-7.1 201.8-16.7 201.8-26.2 192.1C-47.6 213.4-83.3 207.6-100 184.3C-123.8 209.5-152.3 203.7-166.6 180.4C-190.4 201.8-219 197.9-238 194C-223.7 178.5-199.9 163-171.4 139.7C-119 81.5-28.6 23.3 0 0Z" fill="url(#tierLow)"/>
+                <path class="tier-rim" d="M-230 186C-205 169-188 153-171 140"/>
+                <path class="tier-rim-soft" d="M171 140C200 163 224 178 236 193"/>
+                <path class="tier-vein" d="M-206 166C-158 145-118 138-68 151M-95 137C-58 162-30 178-6 190M95 137C58 162 30 178 6 190M206 166C158 145 118 138 68 151"/>
+              </g>
+              <!-- tier 5 -->
+              <g class="tier tier-5" transform="translate(1064 518)">
+                <path d="M0 0C25.7 22.8 107 79.8 154.1 136.8C179.8 159.6 201.2 174.8 214 190C196.9 193.8 171.2 197.6 149.8 176.7C137 199.5 111.3 205.2 89.9 180.5C74.9 203.3 42.8 209 23.5 188.1C15 197.6 6.4 197.6 0 191.9C-6.4 197.6-15 197.6-23.5 188.1C-42.8 209-74.9 203.3-89.9 180.5C-111.3 205.2-137 199.5-149.8 176.7C-171.2 197.6-196.9 193.8-214 190C-201.2 174.8-179.8 159.6-154.1 136.8C-107 79.8-25.7 22.8 0 0Z" fill="url(#tierLow)"/>
+                <path class="tier-rim" d="M-206 181C-184 165-169 150-154 137"/>
+                <path class="tier-rim-soft" d="M154 137C180 160 201 175 212 189"/>
+                <path class="tier-vein" d="M-186 162C-142 142-107 133-58 147M-86 131C-51 156-27 172-6 185M86 131C51 156 27 172 6 185M186 162C142 142 107 133 58 147"/>
+              </g>
+              <!-- tier 4 -->
+              <g class="tier tier-4" transform="translate(1064 438)">
+                <path d="M0 0C22 21.6 91.5 75.6 131.8 129.6C153.7 151.2 172 165.6 183 180C168.4 183.6 146.4 187.2 128.1 167.4C117.1 189 95.2 194.4 76.9 171C64 192.6 36.6 198 20.1 178.2C12.8 187.2 5.5 187.2 0 181.8C-5.5 187.2-12.8 187.2-20.1 178.2C-36.6 198-64 192.6-76.9 171C-95.2 194.4-117.1 189-128.1 167.4C-146.4 187.2-168.4 183.6-183 180C-172 165.6-153.7 151.2-131.8 129.6C-91.5 75.6-22 21.6 0 0Z" fill="url(#tierMid)"/>
+                <path class="tier-rim" d="M-177 172C-157 156-145 142-132 130"/>
+                <path class="tier-rim-soft" d="M132 130C154 151 172 166 181 179"/>
+                <path class="tier-vein" d="M-159 154C-121 135-90 127-48 138M-73 124C-42 149-21 163-5 176M73 124C42 149 21 163 5 176M159 154C121 135 90 127 48 138"/>
+              </g>
+              <!-- tier 3 -->
+              <g class="tier tier-3" transform="translate(1064 360)">
+                <path d="M0 0C17.5 19.7 73 68.9 105.1 118.1C122.6 137.8 137.2 150.9 146 164C134.3 167.3 116.8 170.6 102.2 152.5C93.4 172.2 75.9 177.1 61.3 155.8C51.1 175.5 29.2 180.4 16.1 162.4C10.2 170.6 4.4 170.6 0 165.6C-4.4 170.6-10.2 170.6-16.1 162.4C-29.2 180.4-51.1 175.5-61.3 155.8C-75.9 177.1-93.4 172.2-102.2 152.5C-116.8 170.6-134.3 167.3-146 164C-137.2 150.9-122.6 137.8-105.1 118.1C-73 68.9-17.5 19.7 0 0Z" fill="url(#tierMid)"/>
+                <path class="tier-rim" d="M-141 156C-126 143-115 130-105 118"/>
+                <path class="tier-rim-soft" d="M105 118C123 138 137 151 145 163"/>
+                <path class="tier-vein" d="M-126 141C-97 125-72 118-39 127M-58 113C-34 136-17 148-4 160M58 113C34 136 17 148 4 160M126 141C97 125 72 118 39 127"/>
+              </g>
+              <!-- tier 2 -->
+              <g class="tier tier-2" transform="translate(1064 292)">
+                <path d="M0 0C12.6 17.8 52.5 62.2 75.6 106.6C88.2 124.3 98.7 136.2 105 148C96.6 151 84 153.9 73.5 137.6C67.2 155.4 54.6 159.8 44.1 140.6C36.8 158.4 21 162.8 11.6 146.5C7.4 153.9 3.1 153.9 0 149.5C-3.1 153.9-7.4 153.9-11.6 146.5C-21 162.8-36.8 158.4-44.1 140.6C-54.6 159.8-67.2 155.4-73.5 137.6C-84 153.9-96.6 151-105 148C-98.7 136.2-88.2 124.3-75.6 106.6C-52.5 62.2-12.6 17.8 0 0Z" fill="url(#tierTop)"/>
+                <path class="tier-rim" d="M-101 141C-90 129-83 117-76 107"/>
+                <path class="tier-rim-soft" d="M76 107C88 124 99 136 104 147"/>
+                <path class="tier-vein" d="M-90 128C-69 114-51 109-28 117M-42 104C-24 124-11 135-3 144M42 104C24 124 11 135 3 144M90 128C69 114 51 109 28 117"/>
+              </g>
+              <!-- tier 1 -->
+              <g class="tier tier-1" transform="translate(1064 238)">
+                <path d="M0 0C8.2 14.9 34 52.1 49 89.3C57.1 104.2 63.9 114.1 68 124C62.6 126.5 54.4 129 47.6 115.3C43.5 130.2 35.4 133.9 28.6 117.8C23.8 132.7 13.6 136.4 7.5 122.8C4.8 129 2 129 0 125.2C-2 129-4.8 129-7.5 122.8C-13.6 136.4-23.8 132.7-28.6 117.8C-35.4 133.9-43.5 130.2-47.6 115.3C-54.4 129-62.6 126.5-68 124C-63.9 114.1-57.1 104.2-49 89.3C-34 52.1-8.2 14.9 0 0Z" fill="url(#tierTop)"/>
+                <path class="tier-rim" d="M-66 118C-58 108-54 98-49 89"/>
+                <path class="tier-rim-soft" d="M49 89C57 104 64 114 67 123"/>
+                <path class="tier-vein" d="M-58 107C-43 95-31 90-18 98M-27 86C-15 103-7 113-2 120M27 86C15 103 7 113 2 120M58 107C43 95 31 90 18 98"/>
+              </g>
+            </g>
+            <g id="treeLights" class="tree-lights"></g>
+            <g id="treeOrnaments" class="tree-ornaments"></g>
+            <!-- Frosting on the top spire -->
+            <g class="tree-frost">
+              <path d="M1039 283C1046 270 1056 254 1062 241" fill="none" stroke="#dff8fb" stroke-width="3.4" stroke-linecap="round" opacity=".62"/>
+              <path d="M1078 276C1082 269 1087 260 1090 253" fill="none" stroke="#e5f9fc" stroke-width="2.2" stroke-linecap="round" opacity=".33"/>
+            </g>
+            <!-- Topper star -->
+            <g id="treeStar" class="tree-star" transform="translate(1064 213)">
+              <circle r="108" fill="url(#gStarGlow)" class="star-halo"/>
+              <g class="star-rays" fill="none" stroke="#ffe5a4" stroke-linecap="round">
+                <path d="M0 -93V-46M0 46V93M-93 0H-46M46 0H93" stroke-width="1.5" opacity=".6"/>
+                <path d="M-47 -47L-23 -23M23 23L47 47M47 -47L23 -23M-23 23L-47 47" stroke-width="1" opacity=".38"/>
+              </g>
+              <g class="star-shape">
+                <path d="M0 -52C4 -19 15 -7 46 0C15 7 4 19 0 52C-4 19 -15 7 -46 0C-15 -7 -4 -19 0 -52Z" fill="url(#gStar)" filter="url(#softShadow)"/>
+                <path d="M0 -33C2.5 -12 10 -4 29 0C10 4 2.5 12 0 33C-2.5 12 -10 4 -29 0C-10 -4 -2.5 -12 0 -33Z" fill="#fff3be" transform="rotate(45)"/>
+                <circle r="4.4" fill="#fffdf0"/>
+              </g>
+            </g>
+          </g>
+
+          <!-- Foreground snowbank -->
+          <path d="M-2700 838C-2100 804 -1420 792 -760 806C-470 812 -230 817 -20 820V920H-2700Z" fill="url(#gSnowBank)"/>
+          <path class="snowbank" d="M-20 820C130 790 280 775 450 790C610 804 720 772 850 774C940 775 1000 757 1080 759C1170 762 1240 748 1330 770C1390 784 1440 776 1470 786V920H-20Z" fill="url(#gSnowBank)"/>
+          <path d="M-20 820C130 790 280 775 450 790C610 804 720 772 850 774C940 775 1000 757 1080 759C1170 762 1240 748 1330 770C1390 784 1440 776 1470 786" fill="none" stroke="url(#gSnowRim)" stroke-width="2"/>
+          <path d="M60 853C170 832 286 832 372 843M986 803C1078 788 1172 795 1252 793M1302 842C1352 832 1396 837 1436 832" fill="none" stroke="#d9f4fb" stroke-opacity=".16" stroke-width="2" stroke-linecap="round"/>
+
+          <!-- Gift boxes nestling by the tree -->
+          <g class="gifts">
+            <g transform="translate(974 769) rotate(-4)">
+              <ellipse cx="0" cy="14" rx="25" ry="5" fill="#02111b" opacity=".4"/>
+              <rect x="-18" y="-11" width="36" height="25" rx="1.6" fill="#b83f47"/>
+              <rect x="-20" y="-16" width="40" height="8" rx="1.6" fill="#d35659"/>
+              <rect x="-3.5" y="-16" width="7" height="30" fill="#f3d38d"/>
+              <path d="M0 -17C-9 -26-17 -20-10 -13M0 -17C9 -26 17 -20 10 -13" fill="none" stroke="#f3d38d" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M-16 -16C-8 -19 8 -19 16 -16" stroke="#eefbff" stroke-width="2.6" stroke-linecap="round" opacity=".7"/>
+            </g>
+            <g transform="translate(1112 774) rotate(3)">
+              <ellipse cx="0" cy="13" rx="24" ry="5" fill="#02111b" opacity=".4"/>
+              <rect x="-17" y="-9" width="34" height="22" rx="1.5" fill="#1e6e62"/>
+              <rect x="-19" y="-14" width="38" height="8" rx="1.5" fill="#2b8b79"/>
+              <path d="M-2 -14H4V13H-2Z" fill="#f1d18a"/>
+              <path d="M1 -15C-5 -24-14 -20-9 -12M1 -15C7 -24 15 -20 10 -12" fill="none" stroke="#f1d18a" stroke-width="2.2" stroke-linecap="round"/>
+              <path d="M-14 -13C-5 -16 6 -16 14 -13" stroke="#eefbff" stroke-width="2.4" stroke-linecap="round" opacity=".7"/>
+            </g>
+            <g transform="translate(1155 772) rotate(-2)">
+              <ellipse cx="0" cy="11" rx="18" ry="4" fill="#02111b" opacity=".38"/>
+              <rect x="-12" y="-7" width="24" height="17" rx="1.5" fill="#2e4e95"/>
+              <rect x="-14" y="-12" width="28" height="7" rx="1.5" fill="#4269b6"/>
+              <path d="M-2.5 -12H2.5V10H-2.5Z" fill="#f4d793"/>
+              <path d="M0 -13C-8 -20-12 -15-6 -10M0 -13C6 -20 12 -15 6 -10" fill="none" stroke="#f4d793" stroke-width="2" stroke-linecap="round"/>
+              <path d="M-10 -11C-4 -13 5 -13 10 -11" stroke="#eefbff" stroke-width="2.1" stroke-linecap="round" opacity=".7"/>
+            </g>
+          </g>
+
+          <!-- Foreground life -->
+          <g class="foreground-pines">
+            <use href="#pineBig" transform="translate(76 892) scale(.92)"/>
+            <use href="#pineBig" transform="translate(171 900) scale(.58)"/>
+            <use href="#pineBig" transform="translate(367 900) scale(.5)"/>
+            <use href="#pineBig" transform="translate(1388 902) scale(.7)"/>
+            <use href="#pineBig" transform="translate(1455 884) scale(.92)"/>
+            <use href="#pineBig" transform="translate(1290 898) scale(.35)"/>
+          </g>
+          <use href="#snowman" transform="translate(887 803) scale(.85)"/>
+          <use href="#lampPost" transform="translate(822 792) scale(.9)"/>
+          <use href="#lampPost" transform="translate(1238 785) scale(.88)"/>
+          <use href="#lampPost" transform="translate(1371 797) scale(.72)"/>
+
+          <!-- Tiny snow sparkles on the bank -->
+          <g fill="#e9fbff" opacity=".5">
+            <circle cx="712" cy="812" r="1.1"/><circle cx="814" cy="825" r=".9"/><circle cx="924" cy="806" r="1.2"/>
+            <circle cx="1182" cy="802" r="1"/><circle cx="1320" cy="822" r="1.2"/><circle cx="265" cy="835" r="1"/>
+            <circle cx="436" cy="821" r=".8"/><circle cx="1215" cy="838" r=".8"/>
+          </g>
+        </svg>
+      </div>
+
+      <div class="hero-vignette" aria-hidden="true"></div>
+      <div class="hero-glow" aria-hidden="true"></div>
+
+      <!-- Sleigh crossing the night sky after the lights come on -->
+      <div class="sleigh-flyby" aria-hidden="true">
+        <svg viewBox="0 0 300 120" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <g id="reindeerMini" fill="none" stroke="#ffe6a8" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 54C20 45 42 45 52 53C57 57 54 63 46 63H20C13 63 8 59 10 54Z"/>
+              <path d="M50 53C55 44 59 38 67 36L74 38L73 44L64 45L59 55"/>
+              <path d="M67 37L62 26M62 26L54 22M62 26L59 17M70 37L71 25M71 25L79 19M71 25L73 15"/>
+              <path d="M17 62L12 78M25 62L24 79M46 62L52 78M53 57L65 66"/>
+              <path d="M11 55C4 51 2 46 4 42" stroke-width="1.6"/>
+              <circle cx="69" cy="39" r="1" fill="#ffe6a8" stroke="none"/>
+            </g>
+          </defs>
+          <g class="sleigh-glow" fill="none" stroke="#ffe6a8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M29 43H120M13 18C5 39 6 62 16 80" stroke-width="1.2" opacity=".32"/>
+            <use href="#reindeerMini" transform="translate(42 14) scale(.9)"/>
+            <use href="#reindeerMini" transform="translate(2 16) scale(.82)"/>
+            <path d="M120 54L142 55" stroke-width="1.4" opacity=".65"/>
+            <path d="M190 66L207 66" stroke-width="1.6"/>
+            <path d="M207 49L218 42L223 42L219 49L211 52Z" fill="#ffe0a0" stroke="none"/>
+            <path d="M206 52C205 60 208 64 212 65H247C257 65 264 60 267 53L257 55H223Z" fill="#ffe4a6" stroke="none"/>
+            <path d="M208 55H240M212 47H230M215 47V55M224 47V55" stroke="#8d6231" stroke-width="1.1" opacity=".6"/>
+            <path d="M201 68C216 77 249 79 270 67C278 63 279 54 272 54" stroke-width="2.4"/>
+            <path d="M246 58C248 53 250 53 251 58M235 58C237 54 239 54 240 58" stroke-width="1.2" opacity=".75"/>
+          </g>
+        </svg>
+      </div>
+
+      <canvas id="fxCanvas" class="hero-canvas fx-canvas" aria-hidden="true"></canvas>
+
+      <!-- Hero copy -->
+      <div class="hero-copy">
+        <p class="hero-eyebrow hero-item" style="--i:0">
+          <span class="eyebrow-star" aria-hidden="true"><svg><use href="#ico-star4"></use></svg></span>
+          <span>VOL. 24 · AURORA TOWN · WINTER 2026</span>
+        </p>
+        <h1 class="hero-title hero-item" id="heroTitle" style="--i:1" aria-label="Merry Christmas">
+          <span class="title-merry" aria-hidden="true">Merry</span>
+          <span class="title-christmas" aria-hidden="true">Christmas</span>
+        </h1>
+        <p class="hero-cn hero-item" style="--i:2">今夜，把愿望挂上星空。</p>
+        <p class="hero-lede hero-item" style="--i:3">当极光越过雪线，星愿邮局在一年最长的夜里亮起灯。写下一个心愿，让它成为圣诞树上，只属于你的那束光。</p>
+        <div class="hero-actions hero-item" style="--i:4">
+          <a class="btn btn-gold" href="#wishes" data-open-wish>
+            <span class="btn-label">寄一枚星愿</span>
+            <span class="btn-icon" aria-hidden="true"><svg><use href="#ico-arrow"></use></svg></span>
+          </a>
+          <button class="btn btn-aurora" id="lightBtn" type="button" aria-pressed="false">
+            <span class="aurora-spark" aria-hidden="true"><svg><use href="#ico-star4"></use></svg></span>
+            <span class="btn-label" id="lightBtnLabel">点亮极光雪国</span>
+          </button>
+        </div>
+        <p class="hero-whisper hero-item" style="--i:5"><span aria-hidden="true">✦</span> 在树的某枚星愿球里，也许藏着给你的祝福</p>
+      </div>
+
+      <!-- Bottom information rail -->
+      <div class="hero-rail hero-item" style="--i:6">
+        <div class="rail-weather">
+          <span class="weather-ic" aria-hidden="true"><svg><use href="#ico-snowflake"></use></svg></span>
+          <div><b>−12°C <i>·</i> 细雪</b><small>极光小镇 · 极光指数 Ⅸ</small></div>
+        </div>
+        <div class="rail-countdown" role="group" aria-label="距离圣诞夜倒计时">
+          <span class="countdown-label">距圣诞夜</span>
+          <div class="countdown-nums" aria-hidden="true">
+            <span><b id="cdDays">06</b><i>天</i></span><em>:</em>
+            <span><b id="cdHours">01</b><i>时</i></span><em>:</em>
+            <span><b id="cdMinutes">38</b><i>分</i></span><em>:</em>
+            <span><b id="cdSeconds">00</b><i>秒</i></span>
+          </div>
+        </div>
+        <div class="rail-right">
+          <span class="sky-hint"><svg aria-hidden="true"><use href="#ico-star4"></use></svg>轻点夜空，放一场星光</span>
+          <a class="scroll-cue" href="#wishes" aria-label="向下滚动，前往星愿邮局"><span>向下</span><svg aria-hidden="true"><use href="#ico-arrow-down"></use></svg></a>
+        </div>
+      </div>
+
+      <canvas id="snowCanvas" class="hero-canvas snow-canvas" aria-hidden="true"></canvas>
+      <div class="hero-bottom-fade" aria-hidden="true"></div>
+    </section>
+
+    <!-- =========================================================
+         ACT II · WISH POST OFFICE
+    ========================================================== -->
+    <section class="wishes section" id="wishes" aria-labelledby="wishesTitle">
+      <div class="wishes-ambient" aria-hidden="true"><i class="orb orb-one"></i><i class="orb orb-two"></i><i class="orb orb-three"></i></div>
+      <div class="container">
+        <div class="wishes-grid">
+          <div class="wishes-copy reveal">
+            <p class="kicker"><span class="kicker-num">02</span><span>星愿邮局</span><em>WISH POST OFFICE</em></p>
+            <h2 id="wishesTitle">把心愿，写成<br><span class="gold-italic">今夜最亮</span>的一颗星。</h2>
+            <p class="section-lede">星愿邮局只在圣诞夜营业。选一枚喜欢的星愿球，把心底的话折进信里——它会挂在极光雪国的圣诞树上，替你保管到下一个冬天。</p>
+
+            <ol class="ritual-steps">
+              <li><span class="step-no">01</span><div><b>写下心愿</b><small>不必宏大，只要出自真心。</small></div></li>
+              <li><span class="step-no">02</span><div><b>挑一颗星愿球</b><small>四种颜色，四种冬夜的心情。</small></div></li>
+              <li><span class="step-no">03</span><div><b>盖上北极邮戳</b><small>让它穿过极光，挂在树上发亮。</small></div></li>
+            </ol>
+
+            <blockquote class="wish-quote">
+              <svg aria-hidden="true"><use href="#ico-star4"></use></svg>
+              <p>“每一种微小的期待，<br>都值得被一整片星空认真收藏。”</p>
+            </blockquote>
+          </div>
+
+          <div class="postcard-wrap reveal" style="--delay:120ms">
+            <div class="postcard-glow" aria-hidden="true"></div>
+            <div class="postcard" id="postcard">
+              <div class="postcard-top">
+                <p class="postcard-brand">NORTH STAR POST OFFICE<small>北纬 90° · 极光雪国<span class="brand-long"> · 一年只营业一夜</span></small></p>
+                <div class="postmark" aria-hidden="true">
+                  <svg viewBox="0 0 110 110">
+                    <defs><path id="pmTop" d="M15 55a40 40 0 0 1 80 0"/><path id="pmBottom" d="M17 57a39 39 0 0 0 76 0"/></defs>
+                    <circle cx="55" cy="55" r="49" fill="none" stroke="currentColor" stroke-width="1.4"/>
+                    <circle cx="55" cy="55" r="44" fill="none" stroke="currentColor" stroke-width=".7" stroke-dasharray="1 4"/>
+                    <circle cx="55" cy="55" r="27" fill="none" stroke="currentColor" stroke-width="1"/>
+                    <text font-size="8.3" letter-spacing="1.7" fill="currentColor"><textPath href="#pmTop" startOffset="50%" text-anchor="middle">AURORA TOWN</textPath></text>
+                    <text font-size="7.4" letter-spacing="1.4" fill="currentColor"><textPath href="#pmBottom" startOffset="50%" text-anchor="middle">★ NORTH POLE ★</textPath></text>
+                    <text x="55" y="53" text-anchor="middle" font-family="Cormorant Garamond, Georgia, serif" font-size="24" font-weight="600" fill="currentColor">24</text>
+                    <text x="55" y="65" text-anchor="middle" font-family="Manrope, sans-serif" font-size="6.4" letter-spacing="1.4" fill="currentColor">DEC · 2026</text>
+                    <path d="M71 55h16M76 50l5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.2"/>
+                  </svg>
+                </div>
+                <div class="stamp" aria-hidden="true">
+                  <div class="stamp-inner">
+                    <svg viewBox="0 0 70 62">
+                      <path d="M35 5 41 23 60 23 45 34 51 53 35 41 19 53 25 34 10 23 29 23Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+                      <path d="M35 13 37 21 45 23 37 26 35 34 33 26 25 23 33 21Z" fill="currentColor"/>
+                      <circle cx="12" cy="8" r="1" fill="currentColor"/><circle cx="58" cy="8" r="1" fill="currentColor"/><circle cx="60" cy="54" r="1" fill="currentColor"/><circle cx="8" cy="55" r="1" fill="currentColor"/>
+                    </svg>
+                    <b>NOËL</b><small>24 · 12 · 2026</small>
+                  </div>
+                </div>
+              </div>
+
+              <form class="wish-form" id="wishForm" novalidate>
+                <p class="salutation">亲爱的 2027：</p>
+                <div class="wish-input-wrap">
+                  <label class="sr-only" for="wishText">写下你的心愿</label>
+                  <textarea id="wishText" name="wish" rows="2" maxlength="42" placeholder="愿新的一年，……" required aria-describedby="wishError charCount"></textarea>
+                  <span class="char-count" id="charCount" aria-hidden="true">0 / 42</span>
+                </div>
+                <p class="wish-error" id="wishError" role="alert"></p>
+                <div class="signature-row">
+                  <span class="sig-dash" aria-hidden="true">——</span>
+                  <label for="wishAuthor">落款</label>
+                  <input id="wishAuthor" name="author" type="text" maxlength="8" placeholder="你的名字（选填）" autocomplete="off">
+                </div>
+                <fieldset class="orb-picker">
+                  <legend>为它选一颗星愿球</legend>
+                  <div class="orb-options">
+                    <label class="orb-option" data-color="gold" title="香槟金"><input type="radio" name="orbColor" value="gold" checked><span class="orb-dot orb-dot-gold"></span><span class="orb-name">香槟金</span></label>
+                    <label class="orb-option" data-color="mint" title="极光绿"><input type="radio" name="orbColor" value="mint"><span class="orb-dot orb-dot-mint"></span><span class="orb-name">极光绿</span></label>
+                    <label class="orb-option" data-color="red" title="红丝绒"><input type="radio" name="orbColor" value="red"><span class="orb-dot orb-dot-red"></span><span class="orb-name">红丝绒</span></label>
+                    <label class="orb-option" data-color="blue" title="星夜蓝"><input type="radio" name="orbColor" value="blue"><span class="orb-dot orb-dot-blue"></span><span class="orb-name">星夜蓝</span></label>
+                  </div>
+                </fieldset>
+                <div class="postcard-foot">
+                  <p class="postage">寄往<strong>北纬 90° · 北极星邮局</strong></p>
+                  <button class="btn btn-seal" id="sendWish" type="submit">
+                    <span data-label>盖上星愿邮戳</span>
+                    <svg aria-hidden="true"><use href="#ico-star-outline"></use></svg>
+                  </button>
+                </div>
+              </form>
+
+              <div class="sent-card" id="sentCard" aria-hidden="true">
+                <div class="sent-seal" aria-hidden="true">
+                  <svg viewBox="0 0 132 132">
+                    <circle cx="66" cy="66" r="60" fill="none" stroke="currentColor" stroke-width="1"/>
+                    <circle cx="66" cy="66" r="52" fill="none" stroke="currentColor" stroke-width=".8" stroke-dasharray="2 5"/>
+                    <circle cx="66" cy="66" r="36" fill="none" stroke="currentColor" stroke-width="1"/>
+                    <path d="M66 34c2.6 15 11 23.4 26 26-15 2.6-23.4 11-26 26-2.6-15-11-23.4-26-26 15-2.6 23.4-11 26-26Z" fill="currentColor" opacity=".9"/>
+                  </svg>
+                </div>
+                <p class="sent-kicker">WISH SEALED · 北极星已签收</p>
+                <h3>星愿已启程。</h3>
+                <p class="sent-text">你的心愿化作一枚 <strong id="sentColorName">香槟金</strong> 星愿球，正在极光雪国的圣诞树上，为你发亮。</p>
+                <blockquote id="sentQuote"></blockquote>
+                <p class="sent-by">—— <span id="sentAuthor"></span></p>
+                <div class="sent-actions">
+                  <button class="btn btn-seal" id="viewOrb" type="button"><span>去抬头看看</span><svg aria-hidden="true"><use href="#ico-arrow-up"></use></svg></button>
+                  <button class="btn-text-light" id="writeAgain" type="button">再寄一枚</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="wish-wall reveal" style="--delay:160ms">
+          <div class="wall-head">
+            <div>
+              <p class="eyebrow small">WISHES IN THE AIR</p>
+              <h3>今夜星愿簿</h3>
+            </div>
+            <p class="wall-count"><span class="live-dot" aria-hidden="true"></span>共 <strong id="wishCount">16</strong> 枚星愿正在发光</p>
+          </div>
+          <div class="wish-notes" id="wishNotes"></div>
+          <div class="wall-foot">
+            <button class="btn-text-light" id="toggleNotes" type="button" aria-expanded="false"><span>展开全部星愿</span><svg aria-hidden="true"><use href="#ico-arrow-down"></use></svg></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         ACT III · 24 WINDOWS ON NORTH STREET
+    ========================================================== -->
+    <section class="windows section" id="windows" aria-labelledby="windowsTitle">
+      <div class="windows-sky" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="container">
+        <div class="windows-head reveal">
+          <p class="kicker centered"><span class="kicker-num">03</span><span>雪夜橱窗</span><em>24 LITTLE MIRACLES</em></p>
+          <h2 id="windowsTitle">推开一扇窗，<br><span class="gold-italic">偷看一眼童话。</span></h2>
+          <p class="section-lede centered">北极街 24 号，住着二十四个微小的圣诞奇迹。<br>今晚，它们只为你亮灯。</p>
+        </div>
+
+        <div class="facade-wrap reveal" style="--delay:120ms">
+          <div class="facade" id="facade">
+            <div class="facade-snow" aria-hidden="true">
+              <svg viewBox="0 0 1300 130" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="roofSnow" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#eefbff"/>
+                    <stop offset=".5" stop-color="#b9deea"/>
+                    <stop offset="1" stop-color="#729eb7"/>
+                  </linearGradient>
+                  <linearGradient id="baseSnow" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#b4d9e5"/>
+                    <stop offset=".45" stop-color="#517d98"/>
+                    <stop offset="1" stop-color="#102f43"/>
+                  </linearGradient>
+                </defs>
+                <path d="M12 104C72 90 110 62 184 66C254 70 280 38 360 42C438 46 472 64 548 56C626 48 664 24 744 36C822 48 864 70 940 60C1018 50 1064 32 1138 48C1208 64 1238 86 1288 92L1288 110C1228 130 1158 126 1094 112C1028 132 958 132 890 114C824 132 754 130 688 112C614 130 538 132 464 114C394 132 318 126 254 112C180 124 100 118 12 104Z" fill="url(#roofSnow)"/>
+                <path d="M24 102C76 89 114 66 180 68M300 50C320 44 342 43 362 44M560 55C583 50 603 44 624 45M920 63C942 61 965 58 985 55M1204 68C1225 77 1245 86 1270 92" fill="none" stroke="#f5fdff" stroke-width="2.2" stroke-linecap="round" opacity=".8"/>
+                <g fill="#eaf9fd" opacity=".75">
+                  <circle cx="144" cy="92" r="3"/><circle cx="432" cy="88" r="2.5"/><circle cx="692" cy="66" r="3"/><circle cx="848" cy="89" r="2.4"/><circle cx="1062" cy="82" r="2.8"/><circle cx="1162" cy="105" r="2.2"/>
+                </g>
+              </svg>
+            </div>
+            <div class="facade-wreath" aria-hidden="true">
+              <svg viewBox="0 0 128 128">
+                <circle cx="64" cy="64" r="47" fill="none" stroke="#174c42" stroke-width="20"/>
+                <circle cx="64" cy="64" r="48" fill="none" stroke="#2d7a64" stroke-width="18" stroke-dasharray="2 9" stroke-linecap="round"/>
+                <circle cx="64" cy="64" r="39" fill="none" stroke="#6ab397" stroke-width="2" stroke-dasharray="1 10" stroke-linecap="round" opacity=".65"/>
+                <g fill="#d34f4d">
+                  <circle cx="39" cy="42" r="3.2"/><circle cx="86" cy="34" r="2.8"/><circle cx="104" cy="64" r="3.2"/><circle cx="87" cy="94" r="2.8"/><circle cx="48" cy="102" r="3"/><circle cx="27" cy="75" r="2.6"/>
+                </g>
+                <g fill="#f7d58d">
+                  <circle cx="55" cy="34" r="1.5"/><circle cx="94" cy="46" r="1.6"/><circle cx="97" cy="80" r="1.4"/><circle cx="66" cy="104" r="1.5"/><circle cx="36" cy="88" r="1.4"/><circle cx="33" cy="55" r="1.5"/>
+                </g>
+                <circle cx="64" cy="64" r="22" fill="#0a222d" stroke="#f0cc87" stroke-width="1.5"/>
+                <circle cx="64" cy="64" r="26" fill="none" stroke="#f0cc87" stroke-opacity=".32" stroke-width=".8"/>
+                <text x="64" y="71" text-anchor="middle" font-family="Cormorant Garamond, Georgia, serif" font-size="28" font-weight="600" fill="#f8dca2">24</text>
+                <path d="M47 109C53 111 59 116 64 122C69 116 75 111 81 109L78 119C73 123 68 127 64 131C60 127 55 123 50 119Z" fill="#b83d44"/>
+                <path d="M64 122C59 117 53 116 49 119M64 122C69 117 75 116 79 119" fill="none" stroke="#e36b66" stroke-width="1.3" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="facade-plaque" aria-hidden="true"><span>NORTH STREET</span><b>N° 24</b><span>EST. 1224</span></div>
+            <div class="windows-bar">
+              <p><strong id="openCount">0</strong> <span>/ 24 已亮灯</span></p>
+              <div class="window-progress" role="progressbar" aria-label="已点亮的橱窗数量" aria-valuemin="0" aria-valuemax="24" aria-valuenow="0" id="windowProgress"><i id="windowProgressFill"></i></div>
+              <button class="btn-light" id="openAllBtn" type="button"><span class="open-all-spark" aria-hidden="true">✦</span><span>把整条街点亮</span></button>
+            </div>
+            <div class="windows-grid" id="windowsGrid" role="group" aria-label="二十四扇雪夜橱窗"></div>
+            <div class="facade-base" aria-hidden="true">
+              <svg viewBox="0 0 1200 76" preserveAspectRatio="none">
+                <path d="M0 46C90 20 190 32 270 42C370 54 440 14 550 24C650 34 710 50 810 36C920 20 1000 40 1090 46C1140 49 1170 44 1200 36V76H0Z" fill="url(#baseSnow)"/>
+                <path d="M20 46C95 28 176 36 262 45M480 28C520 21 560 23 602 28M910 35C946 32 980 36 1014 43" fill="none" stroke="#e9fafd" stroke-opacity=".42" stroke-width="1.4" stroke-linecap="round"/>
+                <g transform="translate(600 47)" opacity=".8">
+                  <path d="M0 0C3-7 12-8 17-1M0 0C-3-7-12-8-17-1M0 0L-4 11M0 0L4 11M0 0V13" fill="none" stroke="#f3d693" stroke-width="1.3" stroke-linecap="round"/>
+                </g>
+              </svg>
+            </div>
+            <div class="facade-garland" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          </div>
+        </div>
+        <p class="windows-note reveal">不用等到平安夜。你可以一天开一扇，也可以贪心地把它们全部点亮。</p>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       GRAND FINALE
+  ========================================================== -->
+  <footer class="site-footer" id="footer">
+    <div class="footer-sky" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="container footer-inner">
+      <p class="footer-kicker"><span></span>NOËL 24 · AURORA WISH POST OFFICE<span></span></p>
+      <h2 class="reveal">愿所有无声的愿望，<br><em>都有星光回应。</em></h2>
+      <p class="footer-lede reveal" style="--delay:80ms">圣诞快乐。愿你被这个冬天温柔以待，也永远保留相信奇迹的能力。</p>
+      <button class="btn btn-gold reveal" style="--delay:160ms" type="button" data-open-wish><span class="btn-label">再寄一枚星愿</span><span class="btn-icon" aria-hidden="true"><svg><use href="#ico-mail"></use></svg></span></button>
+      <div class="footer-bottom">
+        <span>© 2026 NOËL 24 · 极光星愿邮局</span>
+        <span class="footer-made">为每一个相信奇迹的人而作</span>
+        <a href="#home">回到星空 <svg aria-hidden="true"><use href="#ico-arrow-up"></use></svg></a>
+      </div>
+    </div>
+    <div class="footer-marquee" aria-hidden="true">
+      <div class="marquee-track">
+        <span>MERRY CHRISTMAS <i>✦</i> JOYEUX NOËL <i>✦</i> FROHE WEIHNACHTEN <i>✦</i> 圣诞快乐 <i>✦</i> </span>
+        <span>MERRY CHRISTMAS <i>✦</i> JOYEUX NOËL <i>✦</i> FROHE WEIHNACHTEN <i>✦</i> 圣诞快乐 <i>✦</i> </span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Orb wish reader -->
+  <div class="wish-popover" id="wishPopover" role="dialog" aria-modal="false" aria-labelledby="popAuthor" hidden>
+    <button class="pop-close" id="closePopover" type="button" aria-label="关闭这枚星愿">×</button>
+    <div class="pop-head">
+      <span class="pop-orb" id="popOrb" aria-hidden="true"></span>
+      <div><p class="pop-kicker">A WISH FROM THE TREE</p><b id="popAuthor">小满</b></div>
+    </div>
+    <p class="pop-text" id="popText"></p>
+    <div class="pop-foot"><span id="popMeta">第 01 枚星愿球 · 12.18</span><span class="pop-sign">NOËL 24</span></div>
+  </div>
+
+  <!-- All windows lit celebration -->
+  <div class="celebration" id="celebration" aria-hidden="true">
+    <div class="celebration-scrim" data-close-celebration></div>
+    <div class="celebration-card" role="dialog" aria-modal="true" aria-labelledby="celebrateTitle">
+      <button class="celebration-close" id="closeCelebration" type="button" aria-label="关闭">×</button>
+      <div class="celebration-star" aria-hidden="true">
+        <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="none" stroke="currentColor" stroke-width=".8" stroke-dasharray="1 6"/><path d="M60 12c2.4 25 22.6 45.2 47.6 47.6C82.6 62 62.4 82.2 60 107.2 57.6 82.2 37.4 62 12.4 59.6 37.4 57.2 57.6 37 60 12Z" fill="currentColor"/></svg>
+      </div>
+      <p class="eyebrow small">ALL 24 WINDOWS ARE AGLOW</p>
+      <h2 id="celebrateTitle">整条北极街，<br><span class="gold-italic">被你点亮了。</span></h2>
+      <p class="celebration-text">愿这 24 个微小的奇迹，<br>陪你走到下一个春天。</p>
+      <button class="btn btn-gold" id="celebrateBtn" type="button"><span class="btn-label">收下这份祝福</span><span class="btn-icon" aria-hidden="true"><svg><use href="#ico-star4"></use></svg></span></button>
+      <button class="btn-text-light celebration-reset" id="resetWindows" type="button">把窗重新关上</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="assets/js/app.js" defer></script>
+</body>
+</html>
