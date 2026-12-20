@@ -874,6 +874,88 @@
     return wrapPosterText(ctx, text, high + 2);
   }
 
+  function posterColorStops(colors) {
+    return colors.map(css => {
+      const match = css.match(/rgba?\(([^)]+)\)/);
+      if (!match) return [255, 255, 255, 0];
+      const parts = match[1].split(',').map(Number);
+      return [parts[0], parts[1], parts[2], parts[3] ?? 1];
+    });
+  }
+
+  function posterColorAt(stops, t) {
+    const positions = [0, .2, .5, .8, 1];
+    for (let i = 1; i < positions.length; i += 1) {
+      if (t <= positions[i]) {
+        const k = Math.min(1, Math.max(0, (t - positions[i - 1]) / (positions[i] - positions[i - 1])));
+        return stops[i - 1].map((value, channel) => value + (stops[i][channel] - value) * k);
+      }
+    }
+    return stops[stops.length - 1];
+  }
+
+  function paintPosterAuroraSoft(ctx, ribbons) {
+    // CanvasRenderingContext2D.filter is missing on older iOS / WeChat
+    // webviews. Paint the same ribbons from overlapping radial-gradient
+    // glows and fine curtain filaments instead of relying on ctx.filter.
+    ribbons.forEach(rb => {
+      const stops = posterColorStops(rb.colors);
+      const sample = t => {
+        const wave = Math.sin(t * TAU * rb.freq + rb.phase) + .43 * Math.sin(t * TAU * rb.freq * 2.12 - rb.phase * .65 + rb.f2) + .22 * Math.sin(t * TAU * rb.freq * 3.5 + rb.phase * .3);
+        const taper = Math.pow(Math.max(0, Math.sin(t * Math.PI)), .45);
+        return {
+          center: rb.y + rb.amp * wave,
+          thickness: rb.thick * (.55 + .38 * Math.sin(t * TAU * rb.f2 - rb.phase * 1.4)) * taper + 2,
+          color: posterColorAt(stops, t)
+        };
+      };
+      const stamps = 74;
+      for (let i = 0; i <= stamps; i += 1) {
+        const t = i / stamps;
+        const point = sample(t);
+        const alpha = point.color[3];
+        if (alpha <= .005) continue;
+        const rx = Math.max(46, point.thickness * .78);
+        const ry = Math.max(12, point.thickness * .52);
+        const rgb = point.color.slice(0, 3).map(Math.round).join(',');
+        ctx.save();
+        ctx.translate(t * POSTER_W, point.center);
+        ctx.scale(1, ry / rx);
+        const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+        glow.addColorStop(0, `rgba(${rgb},${(alpha * .2).toFixed(3)})`);
+        glow.addColorStop(.45, `rgba(${rgb},${(alpha * .1).toFixed(3)})`);
+        glow.addColorStop(1, `rgba(${rgb},0)`);
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(0, 0, rx, 0, TAU);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      for (let j = 0; j < 30; j += 1) {
+        const t = (j + .5) / 30;
+        const point = sample(t);
+        const alpha = point.color[3];
+        if (alpha <= .02) continue;
+        const rgb = point.color.slice(0, 3).map(Math.round).join(',');
+        const top = point.center - point.thickness * .82 - (j % 4) * 6;
+        const bottom = point.center + point.thickness * .26;
+        const filament = ctx.createLinearGradient(0, top, 0, bottom);
+        filament.addColorStop(0, `rgba(${rgb},0)`);
+        filament.addColorStop(.34, `rgba(${rgb},${(alpha * .085).toFixed(3)})`);
+        filament.addColorStop(1, `rgba(${rgb},0)`);
+        ctx.strokeStyle = filament;
+        ctx.lineWidth = 1.6 + (j % 3) * .6;
+        ctx.beginPath();
+        ctx.moveTo(t * POSTER_W, top);
+        ctx.quadraticCurveTo(t * POSTER_W + Math.sin(t * 20 + j) * 8, point.center, t * POSTER_W + Math.sin(t * 31 + j) * 7, bottom);
+        ctx.stroke();
+      }
+      ctx.restore();
+    });
+  }
+
   function paintPosterBackground(ctx) {
     const sky = ctx.createLinearGradient(0, 0, 0, POSTER_H);
     sky.addColorStop(0, '#020c16');
@@ -893,35 +975,38 @@
       { y: 314, amp: 43, freq: 1.24, thick: 104, phase: 2.4, f2: 1.85, colors: ['rgba(80,232,196,0)', 'rgba(80,232,196,.48)', 'rgba(87,178,220,.45)', 'rgba(145,129,240,.42)', 'rgba(145,129,240,0)'] },
       { y: 166, amp: 32, freq: 1.56, thick: 78, phase: 4.0, f2: 2.6, colors: ['rgba(95,211,236,0)', 'rgba(100,208,236,.35)', 'rgba(160,141,240,.31)', 'rgba(220,136,210,.3)', 'rgba(220,136,210,0)'] }
     ];
-    ribbons.forEach(rb => {
-      const gradient = ctx.createLinearGradient(70, 0, 1010, 0);
-      gradient.addColorStop(0, rb.colors[0]);
-      gradient.addColorStop(.2, rb.colors[1]);
-      gradient.addColorStop(.5, rb.colors[2]);
-      gradient.addColorStop(.8, rb.colors[3]);
-      gradient.addColorStop(1, rb.colors[4]);
-      const steps = 48;
-      const top = [], bottom = [];
-      for (let i = 0; i <= steps; i += 1) {
-        const xn = i / steps;
-        const x = xn * POSTER_W;
-        const wave = Math.sin(xn * TAU * rb.freq + rb.phase) + .43 * Math.sin(xn * TAU * rb.freq * 2.12 - rb.phase * .65 + rb.f2) + .22 * Math.sin(xn * TAU * rb.freq * 3.5 + rb.phase * .3);
-        const center = rb.y + rb.amp * wave;
-        const taper = Math.pow(Math.max(0, Math.sin(xn * Math.PI)), .45);
-        const thickness = rb.thick * (.55 + .38 * Math.sin(xn * TAU * rb.f2 - rb.phase * 1.4)) * taper + 2;
-        top.push(center - thickness * .5);
-        bottom.push(center + thickness * .5);
-      }
-      ctx.beginPath();
-      ctx.moveTo(0, top[0]);
-      for (let i = 1; i <= steps; i += 1) ctx.lineTo(i / steps * POSTER_W, top[i]);
-      for (let i = steps; i >= 0; i -= 1) ctx.lineTo(i / steps * POSTER_W, bottom[i]);
-      ctx.closePath();
-      ctx.filter = 'blur(20px)';
-      ctx.fillStyle = gradient;
-      ctx.fill();
-      ctx.filter = 'none';
-    });
+    if ('filter' in ctx) {
+      ribbons.forEach(rb => {
+        const gradient = ctx.createLinearGradient(70, 0, 1010, 0);
+        gradient.addColorStop(0, rb.colors[0]);
+        gradient.addColorStop(.2, rb.colors[1]);
+        gradient.addColorStop(.5, rb.colors[2]);
+        gradient.addColorStop(.8, rb.colors[3]);
+        gradient.addColorStop(1, rb.colors[4]);
+        const steps = 48;
+        const top = [], bottom = [];
+        for (let i = 0; i <= steps; i += 1) {
+          const xn = i / steps;
+          const wave = Math.sin(xn * TAU * rb.freq + rb.phase) + .43 * Math.sin(xn * TAU * rb.freq * 2.12 - rb.phase * .65 + rb.f2) + .22 * Math.sin(xn * TAU * rb.freq * 3.5 + rb.phase * .3);
+          const center = rb.y + rb.amp * wave;
+          const taper = Math.pow(Math.max(0, Math.sin(xn * Math.PI)), .45);
+          const thickness = rb.thick * (.55 + .38 * Math.sin(xn * TAU * rb.f2 - rb.phase * 1.4)) * taper + 2;
+          top.push(center - thickness * .5);
+          bottom.push(center + thickness * .5);
+        }
+        ctx.beginPath();
+        ctx.moveTo(0, top[0]);
+        for (let i = 1; i <= steps; i += 1) ctx.lineTo(i / steps * POSTER_W, top[i]);
+        for (let i = steps; i >= 0; i -= 1) ctx.lineTo(i / steps * POSTER_W, bottom[i]);
+        ctx.closePath();
+        ctx.filter = 'blur(20px)';
+        ctx.fillStyle = gradient;
+        ctx.fill();
+        ctx.filter = 'none';
+      });
+    } else {
+      paintPosterAuroraSoft(ctx, ribbons);
+    }
     ctx.restore();
 
     // Stars
@@ -1567,8 +1652,10 @@
         return true;
       }
     } catch (error) { /* clipboard permission can be refused — use the legacy path below */ }
+    const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    let helper = null;
     try {
-      const helper = document.createElement('textarea');
+      helper = document.createElement('textarea');
       helper.value = text;
       helper.setAttribute('readonly', '');
       helper.style.position = 'fixed';
@@ -1577,11 +1664,12 @@
       document.body.appendChild(helper);
       helper.select();
       helper.setSelectionRange(0, helper.value.length);
-      const copied = document.execCommand('copy');
-      helper.remove();
-      return copied;
+      return document.execCommand('copy');
     } catch (error) {
       return false;
+    } finally {
+      if (helper && helper.parentNode) helper.remove();
+      if (previousFocus && document.contains(previousFocus)) previousFocus.focus({ preventScroll: true });
     }
   }
 
@@ -1624,6 +1712,7 @@
     const job = ++sharePosterJob;
     sharePosterData = '';
     posterFrame.classList.remove('is-ready', 'is-error');
+    posterFrame.setAttribute('aria-busy', 'true');
     posterImage.removeAttribute('src');
     posterImage.alt = '你的专属星愿朋友圈海报';
     posterLoading.querySelector('p').textContent = '正在把星光装进海报…';
@@ -1644,10 +1733,12 @@
       downloadPosterLink.removeAttribute('aria-disabled');
       downloadPosterLink.classList.remove('is-poster-pending');
       posterFrame.classList.add('is-ready');
+      posterFrame.removeAttribute('aria-busy');
       setPosterStatus('海报已生成。手机端若没有自动保存，可以长按图片保存到相册。');
     } catch (error) {
       if (job !== sharePosterJob) return;
       posterFrame.classList.add('is-error');
+      posterFrame.removeAttribute('aria-busy');
       posterLoading.querySelector('p').textContent = '海报暂时没能生成，可刷新页面或改用「链接分享」。';
       setPosterStatus('海报生成失败，请刷新后重试。', 'error');
     }
@@ -1672,7 +1763,7 @@
     setInert(shareModal, false);
     document.body.classList.add('no-scroll');
     setShareTab(mode);
-    setPosterStatus('手机端如果未自动保存，可以长按左侧海报保存到相册。');
+    setPosterStatus('正在把星光装进海报…');
     sharePosterData = '';
     posterImage.removeAttribute('src');
     posterFrame.classList.remove('is-ready', 'is-error');
@@ -1695,9 +1786,24 @@
     setInert(shareModal, true);
     document.body.classList.remove('no-scroll');
     sharePosterJob += 1;
-    if (returnFocus && shareReturnFocus && document.contains(shareReturnFocus)) {
-      shareReturnFocus.focus({ preventScroll: true });
+    const closedJob = sharePosterJob;
+    let focusTarget = shareReturnFocus;
+    if (!focusTarget || !document.contains(focusTarget)) {
+      focusTarget = $$('.wish-note-share').find(button => button.dataset.shareWish === shareTargetId)
+        || (postcard.classList.contains('is-sent') ? shareWishButton : null);
     }
+    if (returnFocus && focusTarget && document.contains(focusTarget)) {
+      focusTarget.focus({ preventScroll: true });
+    }
+    window.setTimeout(() => {
+      if (sharePosterJob !== closedJob || shareModal.classList.contains('is-open')) return;
+      posterImage.removeAttribute('src');
+      downloadPosterLink.removeAttribute('href');
+      downloadPosterLink.classList.add('is-poster-pending');
+      downloadPosterLink.setAttribute('aria-disabled', 'true');
+      posterFrame.classList.remove('is-ready', 'is-error');
+      posterFrame.removeAttribute('aria-busy');
+    }, 500);
     shareTargetId = null;
     shareUrl = '';
     sharePosterData = '';
@@ -2068,7 +2174,7 @@
 
   function focusableIn(root) {
     return $$('button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])', root)
-      .filter(el => el.getClientRects().length > 0);
+      .filter(el => el.getClientRects().length > 0 && el.tabIndex >= 0);
   }
 
   function openCelebration() {
@@ -2834,6 +2940,7 @@
   const cdHours = $('#cdHours');
   const cdMinutes = $('#cdMinutes');
   const cdSeconds = $('#cdSeconds');
+  const cdText = $('#countdownText');
   function updateCountdown() {
     const now = new Date();
     let year = now.getFullYear();
@@ -2851,6 +2958,10 @@
     if (cdHours) cdHours.textContent = pad2(hours);
     if (cdMinutes) cdMinutes.textContent = pad2(minutes);
     if (cdSeconds) cdSeconds.textContent = pad2(seconds);
+    if (cdText) {
+      const spoken = `距离圣诞夜还有 ${days} 天 ${hours} 小时 ${minutes} 分钟`;
+      if (cdText.textContent !== spoken) cdText.textContent = spoken;
+    }
   }
   updateCountdown();
   window.setInterval(updateCountdown, 1000);
