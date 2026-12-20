@@ -56,6 +56,13 @@
     pearl: { name: '月光白', glow: 'rgba(217, 245, 255, .48)' }
   };
   const USER_COLORS = ['gold', 'mint', 'red', 'blue'];
+  const POSTER_PALETTE = {
+    gold:  { light: '#fff6dc', mid: '#f2c66a', deep: '#85501e', glow: '#ffd080' },
+    mint:  { light: '#e4fff3', mid: '#78e7c4', deep: '#0f514c', glow: '#7ef3d1' },
+    red:   { light: '#ffd8c8', mid: '#ef7068', deep: '#651121', glow: '#ff8a80' },
+    blue:  { light: '#e2f3ff', mid: '#84c1f5', deep: '#1b2c63', glow: '#8bc7ff' },
+    pearl: { light: '#ffffff', mid: '#e8f3ef', deep: '#6b8896', glow: '#dff6ff' }
+  };
 
   /* ---------- wishes already hanging on the tree ---------- */
   const SEED_WISHES = [
@@ -354,6 +361,19 @@
   const copyShareLabel = $('#copyShareLabel');
   const systemShareButton = $('#systemShare');
   const shareStatus = $('#shareStatus');
+  const shareCard = $('.share-card', shareModal);
+  const shareTabs = $('.share-tabs', shareModal);
+  const shareTabPoster = $('#shareTabPoster');
+  const shareTabLink = $('#shareTabLink');
+  const sharePanelPoster = $('#sharePanelPoster');
+  const sharePanelLink = $('#sharePanelLink');
+  const posterFrame = $('#posterFrame');
+  const posterImage = $('#posterImage');
+  const posterLoading = $('#posterLoading');
+  const downloadPosterLink = $('#downloadPoster');
+  const copyMomentsTextButton = $('#copyMomentsText');
+  const copyMomentsLabel = $('#copyMomentsLabel');
+  const posterStatus = $('#posterStatus');
   const toast = $('#toast');
 
   const dateLabel = timestamp => {
@@ -384,8 +404,19 @@
   const GUEST_SLOT = { x: 1066, y: 565, r: 16, pattern: 'swirl' };
 
   const encodeSharePayload = wish => {
-    const payload = { v: 1, t: wish.text, a: wish.author, c: wish.color, p: wish.pattern || 'swirl' };
-    const bytes = new TextEncoder().encode(JSON.stringify(payload));
+    // Compact binary format: [version, flags(color+pattern), authorBytes, author, text]
+    // Keeping the token short matters because it is also drawn inside the QR code.
+    const colorIndex = Math.max(0, USER_COLORS.indexOf(wish.color));
+    const patternIndex = Math.max(0, USER_PATTERNS.indexOf(wish.pattern || 'swirl'));
+    const encoder = new TextEncoder();
+    const authorBytes = encoder.encode(String(wish.author || '一位旅人').slice(0, MAX_AUTHOR_LENGTH));
+    const textBytes = encoder.encode(String(wish.text || '').slice(0, MAX_WISH_LENGTH));
+    const bytes = new Uint8Array(3 + authorBytes.length + textBytes.length);
+    bytes[0] = 2;
+    bytes[1] = (colorIndex & 7) | ((patternIndex & 7) << 3);
+    bytes[2] = authorBytes.length;
+    bytes.set(authorBytes, 3);
+    bytes.set(textBytes, 3 + authorBytes.length);
     let binary = '';
     bytes.forEach(byte => { binary += String.fromCharCode(byte); });
     return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -397,9 +428,24 @@
       const clean = token.replace(/-/g, '+').replace(/_/g, '/');
       const binary = atob(clean + '='.repeat((4 - clean.length % 4) % 4));
       const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
-      const data = JSON.parse(new TextDecoder().decode(bytes));
+      const decoder = new TextDecoder();
+      if (bytes[0] === 2) {
+        if (bytes.length < 4) return null;
+        const flags = bytes[1];
+        const color = USER_COLORS[flags & 7];
+        if (!color) return null;
+        const pattern = USER_PATTERNS[(flags >> 3) & 7] || 'swirl';
+        const authorLength = bytes[2];
+        if (authorLength > 32 || 3 + authorLength > bytes.length) return null;
+        const author = decoder.decode(bytes.slice(3, 3 + authorLength)).trim().slice(0, MAX_AUTHOR_LENGTH) || '一位旅人';
+        const text = decoder.decode(bytes.slice(3 + authorLength)).replace(/\s+/g, ' ').trim().slice(0, MAX_WISH_LENGTH);
+        if (text.length < 2) return null;
+        return { text, author, color, pattern };
+      }
+      // Legacy v1 links (base64url of a JSON payload) stay valid forever.
+      const data = JSON.parse(decoder.decode(bytes));
       if (!data || data.v !== 1) return null;
-      const text = String(data.t ?? '').trim().slice(0, MAX_WISH_LENGTH);
+      const text = String(data.t ?? '').replace(/\s+/g, ' ').trim().slice(0, MAX_WISH_LENGTH);
       if (text.length < 2) return null;
       const author = String(data.a ?? '').trim().slice(0, MAX_AUTHOR_LENGTH) || '一位旅人';
       const color = USER_COLORS.includes(data.c) ? data.c : 'gold';
@@ -684,10 +730,835 @@
     renderWall();
   });
 
+  /* ---------- poster studio: a 1080 × 1440 collectible drawn in the browser ---------- */
+  const POSTER_W = 1080;
+  const POSTER_H = 1440;
+  const POSTER_FONT_SERIF = '"Noel Serif", "Noto Serif SC", "Songti SC", "SimSun", "Segoe UI Emoji", "Apple Color Emoji", serif';
+  const POSTER_FONT_DISPLAY = '"Cormorant Garamond", Georgia, "Times New Roman", serif';
+  const POSTER_FONT_UI = '"Manrope", "Noto Sans SC", "Microsoft YaHei", sans-serif';
+  let qrLoaderPromise = null;
+
+  function loadQrLibrary() {
+    if (typeof window.qrcode === 'function') return Promise.resolve(window.qrcode);
+    if (!qrLoaderPromise) {
+      qrLoaderPromise = new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'assets/js/qrcode.js';
+        script.async = true;
+        script.onload = () => {
+          if (typeof window.qrcode === 'function') resolve(window.qrcode);
+          else reject(new Error('QR library unavailable'));
+        };
+        script.onerror = () => reject(new Error('QR library could not be loaded'));
+        document.head.appendChild(script);
+      }).catch(error => {
+        qrLoaderPromise = null;
+        throw error;
+      });
+    }
+    return qrLoaderPromise;
+  }
+
+  async function preparePosterFonts() {
+    if (!document.fonts || typeof document.fonts.load !== 'function') return;
+    const specimen = '星愿圣诞快乐';
+    try {
+      await Promise.all([
+        document.fonts.load('600 64px "Noel Serif"', specimen),
+        document.fonts.load('500 30px "Noel Serif"', specimen),
+        document.fonts.load('600 40px "Cormorant Garamond"', 'NOEL'),
+        document.fonts.load('600 16px Manrope', 'AURORA WISH POST'),
+        document.fonts.load('500 16px Manrope', 'AURORA WISH POST')
+      ]);
+    } catch (error) { /* system fallbacks will still render the poster */ }
+  }
+
+  const posterRgba = (hex, alpha) => {
+    const value = parseInt(hex.replace('#', ''), 16);
+    return `rgba(${(value >> 16) & 255},${(value >> 8) & 255},${value & 255},${alpha})`;
+  };
+
+  function posterRng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a += 0x6D2B79F5;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function posterRoundRect(ctx, x, y, w, h, r) {
+    const radius = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+  }
+
+  function posterStar(ctx, cx, cy, radius, rotation, color, inner = .28) {
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rotation);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i += 1) {
+      const r = i % 2 === 0 ? radius : radius * inner;
+      const angle = i * Math.PI / 4;
+      const x = Math.sin(angle) * r;
+      const y = -Math.cos(angle) * r;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function posterSpaced(ctx, text, x, y, spacing, align = 'center') {
+    const chars = Array.from(text);
+    const widths = chars.map(char => ctx.measureText(char).width);
+    const total = widths.reduce((sum, width) => sum + width, 0) + spacing * Math.max(0, chars.length - 1);
+    let cursor = align === 'center' ? x - total / 2 : align === 'right' ? x - total : x;
+    ctx.textAlign = 'left';
+    chars.forEach((char, index) => {
+      ctx.fillText(char, cursor, y);
+      cursor += widths[index] + spacing;
+    });
+  }
+
+  function posterGraphemes(text) {
+    if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
+      const segmenter = new Intl.Segmenter('zh', { granularity: 'grapheme' });
+      return Array.from(segmenter.segment(text), part => part.segment);
+    }
+    return Array.from(text);
+  }
+
+  function wrapPosterText(ctx, text, maxWidth) {
+    const lines = [];
+    let line = '';
+    posterGraphemes(text).forEach(part => {
+      if (part === '\n') {
+        if (line.trim()) lines.push(line.trim());
+        line = '';
+        return;
+      }
+      const next = line + part;
+      if (line && ctx.measureText(next).width > maxWidth) {
+        lines.push(line.trimEnd());
+        line = part === ' ' ? '' : part;
+      } else {
+        line = next;
+      }
+    });
+    if (line.trim()) lines.push(line.trimEnd());
+    return lines;
+  }
+
+  function balancePosterLines(ctx, text, maxWidth, expectedLines) {
+    if (expectedLines <= 1) return wrapPosterText(ctx, text, maxWidth);
+    // Find the narrowest measure that still needs the same number of lines.
+    // The greedy wrap at that width leaves much more even, poster-like lines.
+    let low = 1;
+    let high = maxWidth;
+    for (let i = 0; i < 18; i += 1) {
+      const mid = (low + high) / 2;
+      if (wrapPosterText(ctx, text, mid).length <= expectedLines) high = mid;
+      else low = mid;
+    }
+    return wrapPosterText(ctx, text, high + 2);
+  }
+
+  function paintPosterBackground(ctx) {
+    const sky = ctx.createLinearGradient(0, 0, 0, POSTER_H);
+    sky.addColorStop(0, '#020c16');
+    sky.addColorStop(.24, '#071a2a');
+    sky.addColorStop(.45, '#0c2b3b');
+    sky.addColorStop(.67, '#0a2432');
+    sky.addColorStop(.82, '#061723');
+    sky.addColorStop(1, '#04111a');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, POSTER_W, POSTER_H);
+
+    // Aurora curtains
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const ribbons = [
+      { y: 222, amp: 58, freq: .95, thick: 168, phase: .4, f2: 2.1, colors: ['rgba(76,236,192,0)', 'rgba(76,236,192,.72)', 'rgba(107,190,236,.62)', 'rgba(167,133,255,.55)', 'rgba(167,133,255,0)'] },
+      { y: 314, amp: 43, freq: 1.24, thick: 104, phase: 2.4, f2: 1.85, colors: ['rgba(80,232,196,0)', 'rgba(80,232,196,.48)', 'rgba(87,178,220,.45)', 'rgba(145,129,240,.42)', 'rgba(145,129,240,0)'] },
+      { y: 166, amp: 32, freq: 1.56, thick: 78, phase: 4.0, f2: 2.6, colors: ['rgba(95,211,236,0)', 'rgba(100,208,236,.35)', 'rgba(160,141,240,.31)', 'rgba(220,136,210,.3)', 'rgba(220,136,210,0)'] }
+    ];
+    ribbons.forEach(rb => {
+      const gradient = ctx.createLinearGradient(70, 0, 1010, 0);
+      gradient.addColorStop(0, rb.colors[0]);
+      gradient.addColorStop(.2, rb.colors[1]);
+      gradient.addColorStop(.5, rb.colors[2]);
+      gradient.addColorStop(.8, rb.colors[3]);
+      gradient.addColorStop(1, rb.colors[4]);
+      const steps = 48;
+      const top = [], bottom = [];
+      for (let i = 0; i <= steps; i += 1) {
+        const xn = i / steps;
+        const x = xn * POSTER_W;
+        const wave = Math.sin(xn * TAU * rb.freq + rb.phase) + .43 * Math.sin(xn * TAU * rb.freq * 2.12 - rb.phase * .65 + rb.f2) + .22 * Math.sin(xn * TAU * rb.freq * 3.5 + rb.phase * .3);
+        const center = rb.y + rb.amp * wave;
+        const taper = Math.pow(Math.max(0, Math.sin(xn * Math.PI)), .45);
+        const thickness = rb.thick * (.55 + .38 * Math.sin(xn * TAU * rb.f2 - rb.phase * 1.4)) * taper + 2;
+        top.push(center - thickness * .5);
+        bottom.push(center + thickness * .5);
+      }
+      ctx.beginPath();
+      ctx.moveTo(0, top[0]);
+      for (let i = 1; i <= steps; i += 1) ctx.lineTo(i / steps * POSTER_W, top[i]);
+      for (let i = steps; i >= 0; i -= 1) ctx.lineTo(i / steps * POSTER_W, bottom[i]);
+      ctx.closePath();
+      ctx.filter = 'blur(20px)';
+      ctx.fillStyle = gradient;
+      ctx.fill();
+      ctx.filter = 'none';
+    });
+    ctx.restore();
+
+    // Stars
+    const rng = posterRng(241224);
+    ctx.save();
+    for (let i = 0; i < 118; i += 1) {
+      const x = rng() * POSTER_W;
+      const y = 24 + Math.pow(rng(), 1.08) * 592;
+      const bright = rng();
+      if (bright > .9) {
+        posterStar(ctx, x, y, 3 + rng() * 4, rng() * Math.PI, `rgba(255,236,190,${.35 + rng() * .42})`);
+      } else {
+        ctx.fillStyle = `rgba(232,246,255,${.22 + rng() * .6})`;
+        ctx.beginPath();
+        ctx.arc(x, y, .7 + rng() * 1.9, 0, TAU);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    // Moon & orbit
+    drawPosterMoon(ctx, 846, 232, 71);
+
+    // Mountains — far ridge
+    const farPoints = [[0, 596], [64, 544], [118, 512], [178, 474], [228, 452], [268, 488], [318, 518], [376, 542], [434, 508], [486, 524], [540, 548], [604, 506], [662, 524], [730, 494], [790, 466], [838, 500], [890, 520], [942, 488], [996, 526], [1040, 502], [1080, 534]];
+    ctx.save();
+    const farGrad = ctx.createLinearGradient(0, 440, 0, 730);
+    farGrad.addColorStop(0, '#224b60');
+    farGrad.addColorStop(.55, '#12364a');
+    farGrad.addColorStop(1, '#0a2132');
+    ctx.fillStyle = farGrad;
+    ctx.beginPath();
+    farPoints.forEach(([x, y], i) => { if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+    ctx.lineTo(1080, 740);
+    ctx.lineTo(0, 740);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(213,241,247,.32)';
+    ctx.lineWidth = 2.2;
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    [[178, 474], [228, 452], [268, 488]].forEach(([x, y], i) => { if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+    [[376, 542], [434, 508], [486, 524], [540, 548], [604, 506]].forEach(([x, y], i) => { if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+    [[730, 494], [790, 466], [838, 500], [890, 520], [942, 488]].forEach(([x, y], i) => { if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+    ctx.stroke();
+    ctx.restore();
+
+    // Near ridge
+    const nearPoints = [[0, 648], [70, 614], [132, 584], [190, 602], [252, 568], [310, 592], [370, 618], [438, 592], [500, 624], [560, 606], [624, 622], [690, 584], [748, 606], [810, 578], [866, 602], [925, 588], [982, 614], [1040, 588], [1080, 606]];
+    ctx.save();
+    const nearGrad = ctx.createLinearGradient(0, 560, 0, 760);
+    nearGrad.addColorStop(0, '#163e52');
+    nearGrad.addColorStop(.6, '#0c283a');
+    nearGrad.addColorStop(1, '#071b29');
+    ctx.fillStyle = nearGrad;
+    ctx.beginPath();
+    nearPoints.forEach(([x, y], i) => { if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+    ctx.lineTo(1080, 790);
+    ctx.lineTo(0, 790);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(196,232,240,.18)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    nearPoints.forEach(([x, y], i) => { if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
+    ctx.stroke();
+    ctx.restore();
+
+    // Snowfield
+    ctx.save();
+    const snow = ctx.createLinearGradient(0, 624, 0, 830);
+    snow.addColorStop(0, '#3d7085');
+    snow.addColorStop(.35, '#214b60');
+    snow.addColorStop(1, '#0a2233');
+    ctx.fillStyle = snow;
+    ctx.beginPath();
+    ctx.moveTo(0, 652);
+    ctx.bezierCurveTo(190, 618, 340, 636, 486, 654);
+    ctx.bezierCurveTo(654, 672, 840, 628, 1080, 642);
+    ctx.lineTo(1080, 840);
+    ctx.lineTo(0, 840);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(207,238,245,.36)';
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(0, 652);
+    ctx.bezierCurveTo(190, 618, 340, 636, 486, 654);
+    ctx.bezierCurveTo(654, 672, 840, 628, 1080, 642);
+    ctx.stroke();
+    ctx.restore();
+
+    // Pine silhouettes peeking from the sides
+    drawPosterPine(ctx, 34, 702, 150, '#061b27', '#0d2c38');
+    drawPosterPine(ctx, 1048, 714, 176, '#051822', '#0c2835');
+
+    // Fine snow sparkles
+    ctx.save();
+    for (let i = 0; i < 82; i += 1) {
+      const x = rng() * POSTER_W;
+      const y = 290 + rng() * 510;
+      ctx.fillStyle = `rgba(238,250,255,${.25 + rng() * .56})`;
+      ctx.beginPath();
+      ctx.arc(x, y, .8 + rng() * 2.4, 0, TAU);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawPosterMoon(ctx, x, y, r) {
+    ctx.save();
+    const halo = ctx.createRadialGradient(x, y, r * .2, x, y, r * 2.9);
+    halo.addColorStop(0, 'rgba(255,237,190,.34)');
+    halo.addColorStop(.4, 'rgba(255,225,163,.12)');
+    halo.addColorStop(1, 'rgba(255,225,163,0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(x, y, r * 2.9, 0, TAU);
+    ctx.fill();
+
+    const body = ctx.createRadialGradient(x - r * .36, y - r * .36, r * .08, x, y, r * 1.05);
+    body.addColorStop(0, '#fffdf0');
+    body.addColorStop(.45, '#f9e7bb');
+    body.addColorStop(.8, '#d6bd8e');
+    body.addColorStop(1, '#a58d67');
+    ctx.fillStyle = body;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, TAU);
+    ctx.fill();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, TAU);
+    ctx.clip();
+    ctx.fillStyle = 'rgba(122,101,72,.22)';
+    [[-25, -25, 17, 13, .2], [22, -32, 8, 7, 0], [31, 7, 19, 12, .4], [-38, 25, 8, 7, 0], [-8, 45, 11, 9, 0], [8, -5, 5, 4, 0]].forEach(([dx, dy, rx, ry, rot]) => {
+      ctx.save();
+      ctx.translate(x + dx, y + dy);
+      ctx.rotate(rot);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, rx, ry, 0, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    });
+    ctx.restore();
+
+    ctx.strokeStyle = 'rgba(255,246,216,.45)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, TAU);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(249,220,163,.25)';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.ellipse(x, y, r * 1.55, r * .42, -.4, 0, TAU);
+    ctx.stroke();
+    ctx.fillStyle = '#ffe6a8';
+    ctx.beginPath();
+    ctx.arc(x + r * 1.36, y + r * .68, 3.2, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function drawPosterPine(ctx, x, base, height, dark, light) {
+    ctx.save();
+    const w = height * .28;
+    ctx.fillStyle = dark;
+    ctx.beginPath();
+    ctx.moveTo(x, base - height);
+    ctx.lineTo(x - w * .32, base - height * .66);
+    ctx.lineTo(x - w * .16, base - height * .68);
+    ctx.lineTo(x - w * .62, base - height * .4);
+    ctx.lineTo(x - w * .36, base - height * .42);
+    ctx.lineTo(x - w, base);
+    ctx.lineTo(x + w, base);
+    ctx.lineTo(x + w * .36, base - height * .42);
+    ctx.lineTo(x + w * .62, base - height * .4);
+    ctx.lineTo(x + w * .16, base - height * .68);
+    ctx.lineTo(x + w * .32, base - height * .66);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = light;
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x, base - height + 12);
+    ctx.lineTo(x - w * .38, base - height * .66);
+    ctx.moveTo(x - w * .12, base - height * .6);
+    ctx.lineTo(x - w * .67, base - height * .4);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawPosterOrb(ctx, cx, cy, r, colorKey, pattern) {
+    const p = POSTER_PALETTE[colorKey] || POSTER_PALETTE.gold;
+    // Coloured halo
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const halo = ctx.createRadialGradient(cx, cy, r * .45, cx, cy, r * 2.6);
+    halo.addColorStop(0, posterRgba(p.glow, .48));
+    halo.addColorStop(.38, posterRgba(p.mid, .18));
+    halo.addColorStop(1, posterRgba(p.mid, 0));
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 2.6, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+
+    // Orbit ring & stray sparkles
+    ctx.save();
+    ctx.strokeStyle = 'rgba(250,225,173,.26)';
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, r * 1.62, r * .45, -.34, 0, TAU);
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,230,172,.9)';
+    ctx.beginPath();
+    ctx.arc(cx + r * 1.18, cy + r * .97, 4.2, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+    posterStar(ctx, cx - r * 1.12, cy - r * .96, 14, .2, 'rgba(255,232,169,.86)');
+    posterStar(ctx, cx + r * 1.06, cy + r * .84, 8, .5, 'rgba(255,232,169,.64)');
+    posterStar(ctx, cx + r * .94, cy - r * .78, 5, -.2, 'rgba(255,242,211,.58)');
+
+    // Glass body
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, TAU);
+    ctx.clip();
+    const body = ctx.createRadialGradient(cx - r * .36, cy - r * .44, r * .05, cx, cy, r * 1.04);
+    body.addColorStop(0, p.light);
+    body.addColorStop(.34, p.mid);
+    body.addColorStop(.76, p.deep);
+    body.addColorStop(1, p.deep);
+    ctx.fillStyle = body;
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (pattern === 'stripe') {
+      ctx.strokeStyle = 'rgba(255,247,226,.27)';
+      ctx.lineWidth = r * .19;
+      ctx.beginPath();
+      ctx.moveTo(-r * 1.2, r * .4);
+      ctx.lineTo(r * .18, -r * 1.15);
+      ctx.moveTo(-r * .55, r * .92);
+      ctx.lineTo(r * .86, -r * .58);
+      ctx.stroke();
+    } else if (pattern === 'dots') {
+      ctx.fillStyle = 'rgba(255,251,239,.31)';
+      [[-.38, -.34, .15], [.26, -.43, .095], [.05, .1, .155], [.46, .35, .095], [-.4, .34, .1]].forEach(([dx, dy, dr]) => {
+        ctx.beginPath();
+        ctx.arc(dx * r, dy * r, dr * r, 0, TAU);
+        ctx.fill();
+      });
+    } else if (pattern === 'snow') {
+      ctx.strokeStyle = 'rgba(255,251,240,.44)';
+      ctx.lineWidth = r * .065;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, -r * .58);
+      ctx.lineTo(0, r * .58);
+      ctx.moveTo(-r * .5, -r * .29);
+      ctx.lineTo(r * .5, r * .29);
+      ctx.moveTo(r * .5, -r * .29);
+      ctx.lineTo(-r * .5, r * .29);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,251,240,.4)';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * .1, 0, TAU);
+      ctx.fill();
+    } else if (pattern === 'swirl') {
+      ctx.strokeStyle = 'rgba(255,249,230,.34)';
+      ctx.lineWidth = r * .11;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-r * .86, r * .26);
+      ctx.bezierCurveTo(-r * .5, -r * .7, r * .18, -r * .8, r * .52, -r * .15);
+      ctx.bezierCurveTo(r * .72, r * .25, r * .34, r * .8, -r * .12, r * .38);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(r * .2, r * .82);
+      ctx.lineTo(r * .52, r * .82);
+      ctx.stroke();
+    } else if (pattern === 'star') {
+      posterStar(ctx, 0, 0, r * .62, 0, 'rgba(255,248,226,.4)', .28);
+      ctx.fillStyle = 'rgba(255,250,232,.42)';
+      ctx.beginPath();
+      ctx.arc(r * .5, -r * .4, r * .07, 0, TAU);
+      ctx.fill();
+    } else {
+      ctx.strokeStyle = 'rgba(255,255,255,.23)';
+      ctx.lineWidth = r * .085;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-r * .55, -r * .05);
+      ctx.quadraticCurveTo(0, r * .4, r * .55, -r * .05);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Depth vignette inside the glass
+    const shade = ctx.createRadialGradient(cx - r * .1, cy - r * .1, r * .45, cx, cy, r);
+    shade.addColorStop(0, 'rgba(0,8,16,0)');
+    shade.addColorStop(.78, 'rgba(0,8,16,.06)');
+    shade.addColorStop(1, 'rgba(0,8,16,.5)');
+    ctx.fillStyle = shade;
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+    // Reflections
+    ctx.save();
+    ctx.translate(cx - r * .34, cy - r * .4);
+    ctx.rotate(-.56);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, r * .25, r * .115, 0, 0, TAU);
+    ctx.fillStyle = 'rgba(255,255,255,.68)';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(r * .05, r * .26, r * .07, r * .035, 0, 0, TAU);
+    ctx.fillStyle = 'rgba(255,255,255,.32)';
+    ctx.fill();
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(255,255,255,.26)';
+    ctx.lineWidth = r * .018;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * .86, .35, 1.15);
+    ctx.stroke();
+    ctx.restore();
+
+    // Rim
+    ctx.strokeStyle = 'rgba(255,244,214,.5)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, TAU);
+    ctx.stroke();
+
+    // Metal cap & hook
+    const capX = cx - 22;
+    const capY = cy - r - 34;
+    const capW = 44;
+    const capH = 27;
+    const capGrad = ctx.createLinearGradient(capX, 0, capX + capW, 0);
+    capGrad.addColorStop(0, '#a97637');
+    capGrad.addColorStop(.35, '#ffe5a2');
+    capGrad.addColorStop(.7, '#e5b55e');
+    capGrad.addColorStop(1, '#8e602d');
+    ctx.fillStyle = capGrad;
+    posterRoundRect(ctx, capX, capY, capW, capH, 5);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(100,68,27,.42)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(88,58,22,.28)';
+    ctx.beginPath();
+    ctx.moveTo(capX + 5, capY + 9);
+    ctx.lineTo(capX + capW - 5, capY + 9);
+    ctx.moveTo(capX + 5, capY + 17);
+    ctx.lineTo(capX + capW - 5, capY + 17);
+    ctx.stroke();
+    ctx.strokeStyle = '#f4d48d';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(cx, capY - 8, 7.5, 0, TAU);
+    ctx.stroke();
+  }
+
+  function drawPosterPaper(ctx, wish) {
+    const x = 80, y = 694, w = 920, h = 438;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,.44)';
+    ctx.shadowBlur = 38;
+    ctx.shadowOffsetY = 18;
+    const paper = ctx.createLinearGradient(0, y, 0, y + h);
+    paper.addColorStop(0, '#fcf3e1');
+    paper.addColorStop(.55, '#f5e8d0');
+    paper.addColorStop(1, '#edddc1');
+    ctx.fillStyle = paper;
+    posterRoundRect(ctx, x, y, w, h, 22);
+    ctx.fill();
+    ctx.restore();
+
+    // Paper fibre texture and soft shading, clipped to the card
+    ctx.save();
+    posterRoundRect(ctx, x, y, w, h, 22);
+    ctx.clip();
+    const rng = posterRng(20261224);
+    for (let i = 0; i < 460; i += 1) {
+      ctx.fillStyle = `rgba(104,78,44,${(.018 + rng() * .035).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.ellipse(x + rng() * w, y + rng() * h, 1 + rng() * 3, .8 + rng() * 1.8, rng() * TAU, 0, TAU);
+      ctx.fill();
+    }
+    const light = ctx.createRadialGradient(x + w * .22, y + h * .06, 10, x + w * .22, y + h * .06, w * .75);
+    light.addColorStop(0, 'rgba(255,255,255,.27)');
+    light.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = light;
+    ctx.fillRect(x, y, w, h);
+    const spine = ctx.createLinearGradient(x, 0, x + 26, 0);
+    spine.addColorStop(0, 'rgba(76,48,22,.15)');
+    spine.addColorStop(1, 'rgba(76,48,22,0)');
+    ctx.fillStyle = spine;
+    ctx.fillRect(x, y, 26, h);
+    ctx.restore();
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(86,67,42,.18)';
+    ctx.lineWidth = 1.5;
+    posterRoundRect(ctx, x + 14, y + 14, w - 28, h - 28, 12);
+    ctx.stroke();
+    ctx.restore();
+
+    // Red wax seal sitting on the edge of the card
+    const sealX = 540, sealY = y;
+    ctx.save();
+    ctx.shadowColor = 'rgba(60,28,22,.36)';
+    ctx.shadowBlur = 10;
+    ctx.shadowOffsetY = 4;
+    const seal = ctx.createRadialGradient(sealX - 9, sealY - 10, 3, sealX, sealY, 33);
+    seal.addColorStop(0, '#d06557');
+    seal.addColorStop(.55, '#a23b39');
+    seal.addColorStop(1, '#6d2228');
+    ctx.fillStyle = seal;
+    ctx.beginPath();
+    ctx.arc(sealX, sealY, 31, 0, TAU);
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.strokeStyle = 'rgba(251,225,173,.72)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(sealX, sealY, 23.5, 0, TAU);
+    ctx.stroke();
+    ctx.setLineDash([2, 4]);
+    ctx.strokeStyle = 'rgba(251,225,173,.35)';
+    ctx.beginPath();
+    ctx.arc(sealX, sealY, 18.5, 0, TAU);
+    ctx.stroke();
+    ctx.restore();
+    posterStar(ctx, sealX, sealY, 11.5, 0, '#f8e2b1', .3);
+
+    // Wish text — largest size that fits in at most 4 lines and 260px height
+    const maxTextWidth = 808;
+    const maxTextHeight = 260;
+    let fontSize = 76;
+    let lines = [];
+    let lineHeight = fontSize * 1.62;
+    for (; fontSize >= 32; fontSize -= 2) {
+      lineHeight = fontSize * 1.62;
+      ctx.font = `600 ${fontSize}px ${POSTER_FONT_SERIF}`;
+      lines = wrapPosterText(ctx, wish.text, maxTextWidth);
+      if (lines.length <= 4 && (lines.length - 1) * lineHeight + fontSize <= maxTextHeight) break;
+    }
+    lines = balancePosterLines(ctx, wish.text, maxTextWidth, lines.length);
+    const totalHeight = (lines.length - 1) * lineHeight + fontSize;
+    const firstLineY = 886 - totalHeight / 2 + fontSize * .5;
+    ctx.save();
+    ctx.font = `600 ${fontSize}px ${POSTER_FONT_SERIF}`;
+    ctx.fillStyle = '#1f3838';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    lines.forEach((line, index) => ctx.fillText(line, 540, firstLineY + index * lineHeight));
+    ctx.restore();
+
+    // Author
+    ctx.save();
+    ctx.strokeStyle = 'rgba(146,108,62,.32)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(374, 1038);
+    ctx.lineTo(512, 1038);
+    ctx.moveTo(568, 1038);
+    ctx.lineTo(706, 1038);
+    ctx.stroke();
+    posterStar(ctx, 540, 1038, 7.5, 0, 'rgba(165,116,58,.72)', .28);
+    ctx.fillStyle = '#6c4c30';
+    ctx.font = `500 30px ${POSTER_FONT_SERIF}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(`—— ${wish.author}`, 540, 1073);
+    ctx.fillStyle = 'rgba(87,73,52,.64)';
+    ctx.font = `600 11px ${POSTER_FONT_UI}`;
+    ctx.textBaseline = 'alphabetic';
+    posterSpaced(ctx, 'FROM AURORA TOWN · WINTER 2026', 540, 1108, 2.6, 'center');
+    ctx.restore();
+  }
+
+  function drawPosterQr(ctx, url, x, y, size) {
+    if (typeof window.qrcode !== 'function') throw new Error('QR generator unavailable');
+    const qr = window.qrcode(0, 'M');
+    qr.addData(url, 'Byte');
+    qr.make();
+    const count = qr.getModuleCount();
+    const cell = size / (count + 8);
+    ctx.save();
+    ctx.fillStyle = '#0a2430';
+    for (let row = 0; row < count; row += 1) {
+      for (let col = 0; col < count; col += 1) {
+        if (!qr.isDark(row, col)) continue;
+        const x0 = Math.round(x + (col + 4) * cell);
+        const x1 = Math.round(x + (col + 5) * cell);
+        const y0 = Math.round(y + (row + 4) * cell);
+        const y1 = Math.round(y + (row + 5) * cell);
+        ctx.fillRect(x0, y0, Math.max(1, x1 - x0), Math.max(1, y1 - y0));
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawPosterHeader(ctx) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(244,213,158,.5)';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(88, 87, 21, 0, TAU);
+    ctx.stroke();
+    posterStar(ctx, 88, 87, 12.5, 0, '#f3d291', .27);
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#f7e8cd';
+    ctx.font = `600 38px ${POSTER_FONT_DISPLAY}`;
+    ctx.fillText('NOËL 24', 122, 96);
+    ctx.font = `600 10.5px ${POSTER_FONT_UI}`;
+    ctx.fillStyle = 'rgba(242,218,168,.68)';
+    posterSpaced(ctx, 'AURORA WISH POST OFFICE', 123, 118, 2.8, 'left');
+    ctx.fillStyle = 'rgba(243,212,160,.85)';
+    ctx.font = `600 13px ${POSTER_FONT_UI}`;
+    posterSpaced(ctx, 'MERRY CHRISTMAS · 2026', 1000, 89, 3.2, 'right');
+    ctx.fillStyle = 'rgba(241,222,190,.45)';
+    ctx.font = `500 11px ${POSTER_FONT_UI}`;
+    posterSpaced(ctx, 'A WISH FOR THE WINTER SOLSTICE', 1000, 111, 2.4, 'right');
+    ctx.restore();
+  }
+
+  function drawPosterFooter(ctx, url) {
+    const fade = ctx.createLinearGradient(0, 1108, 0, POSTER_H);
+    fade.addColorStop(0, 'rgba(4,16,25,0)');
+    fade.addColorStop(.25, 'rgba(4,16,25,.84)');
+    fade.addColorStop(1, '#04111a');
+    ctx.fillStyle = fade;
+    ctx.fillRect(0, 1108, POSTER_W, 332);
+
+    ctx.save();
+    posterStar(ctx, 86, 1202, 10, 0, '#f2cf88', .28);
+    ctx.fillStyle = '#f7e8cf';
+    ctx.font = `600 53px ${POSTER_FONT_DISPLAY}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText('NOËL 24', 110, 1219);
+    ctx.font = `600 10.5px ${POSTER_FONT_UI}`;
+    ctx.fillStyle = 'rgba(241,215,165,.68)';
+    posterSpaced(ctx, 'AURORA WISH POST OFFICE', 114, 1241, 2.6, 'left');
+    ctx.strokeStyle = 'rgba(240,218,177,.17)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(80, 1254);
+    ctx.lineTo(700, 1254);
+    ctx.stroke();
+    ctx.fillStyle = '#f6e8cf';
+    ctx.font = `600 30px ${POSTER_FONT_SERIF}`;
+    ctx.fillText('长按识别二维码', 80, 1304);
+    ctx.fillStyle = 'rgba(210,231,230,.9)';
+    ctx.font = `500 25px ${POSTER_FONT_SERIF}`;
+    ctx.fillText('把你的星愿，也挂上这棵圣诞树。', 80, 1347);
+    ctx.fillStyle = 'rgba(240,216,166,.65)';
+    ctx.font = `500 18px ${POSTER_FONT_SERIF}`;
+    ctx.fillText('极光雪国 · 2026 年冬 · 一年只营业一夜', 80, 1390);
+    ctx.restore();
+
+    const bx = 784, by = 1160, bs = 216;
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,.4)';
+    ctx.shadowBlur = 30;
+    ctx.shadowOffsetY = 12;
+    ctx.fillStyle = '#fff8eb';
+    posterRoundRect(ctx, bx, by, bs, bs, 16);
+    ctx.fill();
+    ctx.restore();
+    drawPosterQr(ctx, url, bx + 10, by + 10, bs - 20);
+    ctx.save();
+    ctx.fillStyle = 'rgba(243,214,158,.9)';
+    ctx.font = `500 21px ${POSTER_FONT_SERIF}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText('扫码寄一枚星愿', bx + bs / 2, 1406);
+    ctx.restore();
+  }
+
+  function renderWishPoster(wish, url) {
+    const canvas = document.createElement('canvas');
+    canvas.width = POSTER_W;
+    canvas.height = POSTER_H;
+    const ctx = canvas.getContext('2d');
+    paintPosterBackground(ctx);
+    drawPosterHeader(ctx);
+
+    // Hanging chain
+    ctx.save();
+    const chain = ctx.createLinearGradient(0, 0, 0, 272);
+    chain.addColorStop(0, 'rgba(255,236,187,.06)');
+    chain.addColorStop(.45, 'rgba(255,226,165,.6)');
+    chain.addColorStop(1, 'rgba(248,210,143,.95)');
+    ctx.strokeStyle = chain;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(540, 0);
+    ctx.lineTo(540, 271);
+    ctx.stroke();
+    [[92, 3], [152, 2.3], [206, 3.2], [246, 2.1]].forEach(([py, pr]) => {
+      ctx.fillStyle = 'rgba(255,232,178,.82)';
+      ctx.beginPath();
+      ctx.arc(540, py, pr, 0, TAU);
+      ctx.fill();
+    });
+    ctx.restore();
+
+    const pattern = wish.pattern || USER_PATTERNS[(wish.localIndex ?? 0) % USER_PATTERNS.length];
+    drawPosterOrb(ctx, 540, 452, 132, wish.color, pattern);
+    ctx.save();
+    ctx.fillStyle = 'rgba(243,215,164,.72)';
+    ctx.font = `600 11.5px ${POSTER_FONT_UI}`;
+    ctx.textBaseline = 'alphabetic';
+    posterSpaced(ctx, 'A WISH FROM THE AURORA · 2026', 540, 646, 3.8, 'center');
+    ctx.restore();
+
+    drawPosterPaper(ctx, wish);
+    drawPosterFooter(ctx, url);
+    return canvas.toDataURL('image/png');
+  }
+
   /* ---------- sharing a wish (the wish travels inside the link) ---------- */
   let shareTargetId = null;
   let shareUrl = '';
   let shareReturnFocus = null;
+  let shareMode = 'poster';
+  let sharePosterData = '';
+  let sharePosterJob = 0;
 
   async function copyText(text) {
     try {
@@ -714,17 +1585,80 @@
     }
   }
 
-  function openShareModal(wishId, trigger) {
-    const wish = findWish(wishId);
-    if (!wish || wish.guest || !wish.mine) return;
+  function buildShareUrl(wish) {
     const pattern = USER_PATTERNS[(wish.localIndex ?? 0) % USER_PATTERNS.length];
     const token = encodeSharePayload({ text: wish.text, author: wish.author, color: wish.color, pattern });
     const url = new URL(window.location.href);
     url.search = '';
     url.hash = '';
     url.searchParams.set('wish', token);
+    return url.toString();
+  }
+
+  function setPosterStatus(message, tone = '') {
+    posterStatus.textContent = message;
+    posterStatus.classList.toggle('is-success', tone === 'success');
+    posterStatus.classList.toggle('is-error', tone === 'error');
+  }
+
+  function setShareTab(mode, options = {}) {
+    const next = mode === 'link' ? 'link' : 'poster';
+    const posterActive = next === 'poster';
+    shareMode = next;
+    shareTabPoster.classList.toggle('is-active', posterActive);
+    shareTabLink.classList.toggle('is-active', !posterActive);
+    shareTabPoster.setAttribute('aria-selected', String(posterActive));
+    shareTabLink.setAttribute('aria-selected', String(!posterActive));
+    shareTabPoster.tabIndex = posterActive ? 0 : -1;
+    shareTabLink.tabIndex = posterActive ? -1 : 0;
+    sharePanelPoster.hidden = !posterActive;
+    sharePanelLink.hidden = posterActive;
+    const panel = posterActive ? sharePanelPoster : sharePanelLink;
+    panel.classList.remove('is-active');
+    void panel.offsetWidth;
+    panel.classList.add('is-active');
+    if (options.focusTab) (posterActive ? shareTabPoster : shareTabLink).focus({ preventScroll: true });
+  }
+
+  async function createWishPoster(wish, url) {
+    const job = ++sharePosterJob;
+    sharePosterData = '';
+    posterFrame.classList.remove('is-ready', 'is-error');
+    posterImage.removeAttribute('src');
+    posterImage.alt = '你的专属星愿朋友圈海报';
+    posterLoading.querySelector('p').textContent = '正在把星光装进海报…';
+    downloadPosterLink.classList.add('is-poster-pending');
+    downloadPosterLink.setAttribute('aria-disabled', 'true');
+    downloadPosterLink.removeAttribute('href');
+    copyMomentsLabel.textContent = '复制朋友圈文案';
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    try {
+      await Promise.all([loadQrLibrary(), preparePosterFonts()]);
+      if (job !== sharePosterJob) return;
+      const dataUrl = renderWishPoster(wish, url);
+      if (job !== sharePosterJob) return;
+      sharePosterData = dataUrl;
+      posterImage.src = dataUrl;
+      posterImage.alt = `你的专属星愿海报：${wish.text}——${wish.author}`;
+      downloadPosterLink.href = dataUrl;
+      downloadPosterLink.removeAttribute('aria-disabled');
+      downloadPosterLink.classList.remove('is-poster-pending');
+      posterFrame.classList.add('is-ready');
+      setPosterStatus('海报已生成。手机端若没有自动保存，可以长按图片保存到相册。');
+    } catch (error) {
+      if (job !== sharePosterJob) return;
+      posterFrame.classList.add('is-error');
+      posterLoading.querySelector('p').textContent = '海报暂时没能生成，可刷新页面或改用「链接分享」。';
+      setPosterStatus('海报生成失败，请刷新后重试。', 'error');
+    }
+  }
+
+  function openShareModal(wishId, trigger, preferredMode = 'poster') {
+    const wish = findWish(wishId);
+    if (!wish || wish.guest || !wish.mine) return;
+    const mode = preferredMode === 'link' ? 'link' : 'poster';
     shareTargetId = wishId;
-    shareUrl = url.toString();
+    shareUrl = buildShareUrl(wish);
     shareReturnFocus = trigger || (document.activeElement instanceof HTMLElement ? document.activeElement : null);
     shareOrb.className = `share-orb orb-${wish.color} glow-${wish.color}`;
     sharePreviewText.textContent = `“${wish.text}”`;
@@ -737,8 +1671,20 @@
     shareModal.setAttribute('aria-hidden', 'false');
     setInert(shareModal, false);
     document.body.classList.add('no-scroll');
+    setShareTab(mode);
+    setPosterStatus('手机端如果未自动保存，可以长按左侧海报保存到相册。');
+    sharePosterData = '';
+    posterImage.removeAttribute('src');
+    posterFrame.classList.remove('is-ready', 'is-error');
+    posterLoading.querySelector('p').textContent = '正在把星光装进海报…';
+    downloadPosterLink.classList.add('is-poster-pending');
+    downloadPosterLink.setAttribute('aria-disabled', 'true');
+    downloadPosterLink.removeAttribute('href');
+    copyMomentsLabel.textContent = '复制朋友圈文案';
+    createWishPoster(wish, shareUrl);
     window.setTimeout(() => {
-      if (shareModal.classList.contains('is-open')) copyShareLinkButton.focus({ preventScroll: true });
+      if (!shareModal.classList.contains('is-open')) return;
+      (shareMode === 'poster' ? shareTabPoster : copyShareLinkButton).focus({ preventScroll: true });
     }, reducedMotion ? 30 : 140);
   }
 
@@ -748,16 +1694,55 @@
     shareModal.setAttribute('aria-hidden', 'true');
     setInert(shareModal, true);
     document.body.classList.remove('no-scroll');
+    sharePosterJob += 1;
     if (returnFocus && shareReturnFocus && document.contains(shareReturnFocus)) {
       shareReturnFocus.focus({ preventScroll: true });
     }
     shareTargetId = null;
     shareUrl = '';
+    sharePosterData = '';
     shareStatus.textContent = '';
   }
 
   closeShareButton.addEventListener('click', () => closeShareModal(true));
   $$('[data-close-share]', shareModal).forEach(el => el.addEventListener('click', () => closeShareModal(true)));
+
+  shareTabPoster.addEventListener('click', () => setShareTab('poster'));
+  shareTabLink.addEventListener('click', () => setShareTab('link'));
+  shareTabs.addEventListener('keydown', event => {
+    if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+    event.preventDefault();
+    let next;
+    if (event.key === 'Home') next = 'poster';
+    else if (event.key === 'End') next = 'link';
+    else next = shareMode === 'poster' ? 'link' : 'poster';
+    setShareTab(next, { focusTab: true });
+  });
+
+  downloadPosterLink.addEventListener('click', event => {
+    if (!sharePosterData) {
+      event.preventDefault();
+      return;
+    }
+    setPosterStatus('海报正在下载。若手机端没有自动保存，可以长按海报保存到相册。', 'success');
+  });
+
+  copyMomentsTextButton.addEventListener('click', async () => {
+    const wish = findWish(shareTargetId || '');
+    if (!wish || !shareUrl) return;
+    const homeUrl = new URL(window.location.href);
+    homeUrl.search = '';
+    homeUrl.hash = '';
+    const caption = `今年，我把一枚星愿挂进了极光雪国的圣诞树。\n“${wish.text}”\n—— ${wish.author}\n\n长按海报里的二维码，也寄一枚属于你的星愿吧 ✨\n${homeUrl.toString()}`;
+    const copied = await copyText(caption);
+    if (copied) {
+      copyMomentsLabel.textContent = '文案已复制，去发布吧';
+      setPosterStatus('朋友圈文案已复制。海报保存后，配上这段文字一起发布吧。', 'success');
+      Sound.popNote();
+    } else {
+      setPosterStatus('复制没有成功，请长按海报保存，并手动输入想说的话。', 'error');
+    }
+  });
 
   copyShareLinkButton.addEventListener('click', async () => {
     if (!shareUrl) return;
@@ -790,7 +1775,7 @@
   wishNotes.addEventListener('click', event => {
     const button = event.target.closest('.wish-note-share');
     if (!button) return;
-    openShareModal(button.dataset.shareWish, button);
+    openShareModal(button.dataset.shareWish, button, 'poster');
   });
 
   /* ---------- writing a wish ---------- */

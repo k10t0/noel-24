@@ -4,7 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#05111b">
-  <meta name="description" content="NOËL 24 · 极光星愿邮局——在一年最长的夜里，把愿望挂上星空。一个可以点亮极光、寄出星愿、推开 24 扇圣诞橱窗的冬日互动页面。">
+  <meta name="description" content="NOËL 24 · 极光星愿邮局——写下一枚星愿挂进极光雪国，生成专属朋友圈海报，把今夜的星光分享给牵挂的人。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="NOËL 24 · 极光星愿邮局">
+  <meta property="og:description" content="写下一枚星愿，挂进极光雪国的圣诞树；生成专属海报，把今夜的星光分享给牵挂的人。">
+  <meta property="og:url" content="https://xuzhiyu001.github.io/noel-24/">
+  <meta property="og:image" content="https://xuzhiyu001.github.io/noel-24/preview/06-friend-landing.png">
+  <meta name="twitter:card" content="summary_large_image">
   <title>NOËL 24 · 极光星愿邮局</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="assets/fonts/fonts.css">
@@ -27,6 +33,7 @@
       <symbol id="ico-mail" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="1.5"/><path d="m3.5 7 8.5 6 8.5-6M8.2 12.4 4 16M15.8 12.4 20 16"/></g></symbol>
       <symbol id="ico-share" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.5"/><circle cx="17.5" cy="5.5" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/><path d="m8.2 10.8 7-4M8.2 13.2l7 4"/></g></symbol>
       <symbol id="ico-copy" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="8.5" y="8.5" width="11" height="12.5" rx="2"/><path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h1.5"/></g></symbol>
+      <symbol id="ico-download" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11M7 10l5 5 5-5M4.5 16.5v2.8a1.2 1.2 0 0 0 1.2 1.2h12.6a1.2 1.2 0 0 0 1.2-1.2v-2.8"/></g></symbol>
       <symbol id="ico-sound" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M4 10v4h3.2l4.3 3.6V6.4L7.2 10H4Z" fill="currentColor" stroke="none"/><path d="M15 9.2c1.8 1.5 1.8 4.1 0 5.6M18 6.6c3.2 3 3.2 7.8 0 10.8"/></g></symbol>
 
       <!-- Advent window icons: all share one delicate engraved line style -->
@@ -741,7 +748,7 @@
                 <blockquote id="sentQuote"></blockquote>
                 <p class="sent-by">—— <span id="sentAuthor"></span></p>
                 <div class="sent-actions">
-                  <button class="btn btn-seal" id="shareWish" type="button"><span>分享给朋友</span><svg aria-hidden="true"><use href="#ico-share"></use></svg></button>
+                  <button class="btn btn-seal" id="shareWish" type="button"><span>生成朋友圈海报</span><svg aria-hidden="true"><use href="#ico-download"></use></svg></button>
                   <div class="sent-links">
                     <button class="btn-text-light" id="viewOrb" type="button">去抬头看看</button>
                     <button class="btn-text-light" id="writeAgain" type="button">再寄一枚</button>
@@ -903,21 +910,59 @@
     <div class="share-scrim" data-close-share></div>
     <div class="share-card" role="dialog" aria-modal="true" aria-labelledby="shareTitle">
       <button class="share-close" id="closeShare" type="button" aria-label="关闭分享">×</button>
-      <p class="eyebrow small">PASS THE STARLIGHT ON</p>
-      <h2 id="shareTitle">把这枚星愿，<br><span class="gold-italic">送给牵挂的人。</span></h2>
-      <div class="share-preview">
-        <span class="share-orb" id="shareOrb" aria-hidden="true"></span>
-        <p class="share-quote" id="sharePreviewText"></p>
-        <p class="share-author">—— <span id="sharePreviewAuthor"></span></p>
-        <p class="share-from"><svg aria-hidden="true"><use href="#ico-star4"></use></svg>来自极光雪国 · 星愿邮局</p>
+      <p class="eyebrow small">SEND YOUR WISH INTO THE WORLD</p>
+      <h2 id="shareTitle">把这枚星愿，<br><span class="gold-italic">送进更多人的夜晚。</span></h2>
+      <div class="share-tabs" role="tablist" aria-label="选择分享方式">
+        <button class="share-tab is-active" id="shareTabPoster" type="button" role="tab" aria-selected="true" aria-controls="sharePanelPoster" tabindex="0">朋友圈海报</button>
+        <button class="share-tab" id="shareTabLink" type="button" role="tab" aria-selected="false" aria-controls="sharePanelLink" tabindex="-1">链接分享</button>
       </div>
-      <p class="share-hint">朋友打开链接，会在圣诞树上看到这枚星愿球；也可以寄出属于自己的那一枚。</p>
-      <div class="share-actions">
-        <button class="btn btn-gold" id="copyShareLink" type="button"><span class="btn-label" id="copyShareLabel">复制分享链接</span><span class="btn-icon" aria-hidden="true"><svg><use href="#ico-copy"></use></svg></span></button>
-        <button class="share-system" id="systemShare" type="button" hidden><svg aria-hidden="true"><use href="#ico-share"></use></svg><span>系统分享</span></button>
+
+      <div class="share-panel is-active" id="sharePanelPoster" role="tabpanel" aria-labelledby="shareTabPoster">
+        <div class="poster-studio">
+          <div class="poster-frame" id="posterFrame">
+            <img id="posterImage" alt="你的专属星愿朋友圈海报" width="1080" height="1440" decoding="async">
+            <div class="poster-loading" id="posterLoading" aria-hidden="true">
+              <span><svg><use href="#ico-star4"></use></svg></span>
+              <p>正在把星光装进海报…</p>
+            </div>
+          </div>
+          <div class="poster-copy">
+            <h3>把今夜的星愿，<br>装进一张值得收藏的海报。</h3>
+            <p class="poster-desc">极光夜空、你的星愿球与一段真心祝福，都会出现在这张 <strong>1080 × 1440</strong> 的专属海报里。</p>
+            <ul class="poster-points">
+              <li><span>01</span>保存图片，直接发到朋友圈</li>
+              <li><span>02</span>朋友扫码，就能看到你的这枚星愿</li>
+              <li><span>03</span>扫码后，也能寄出自己的一枚星愿</li>
+            </ul>
+            <div class="poster-actions">
+              <a class="btn btn-gold is-poster-pending" id="downloadPoster" href="#" download="noel24-wish-poster.png"><span class="btn-label">保存海报</span><span class="btn-icon" aria-hidden="true"><svg><use href="#ico-download"></use></svg></span></a>
+              <button class="btn-line-share" id="copyMomentsText" type="button"><svg aria-hidden="true"><use href="#ico-copy"></use></svg><span id="copyMomentsLabel">复制朋友圈文案</span></button>
+            </div>
+            <p class="poster-hint" id="posterStatus" role="status" aria-live="polite">手机端如果未自动保存，可以长按左侧海报保存到相册。</p>
+          </div>
+        </div>
       </div>
-      <p class="share-status" id="shareStatus" role="status" aria-live="polite"></p>
-      <p class="share-privacy">链接会包含这段心愿文字与落款，请只分享给你信任的人。</p>
+
+      <div class="share-panel" id="sharePanelLink" role="tabpanel" aria-labelledby="shareTabLink" hidden>
+        <div class="link-studio">
+          <div class="share-preview">
+            <span class="share-orb" id="shareOrb" aria-hidden="true"></span>
+            <p class="share-quote" id="sharePreviewText"></p>
+            <p class="share-author">—— <span id="sharePreviewAuthor"></span></p>
+            <p class="share-from"><svg aria-hidden="true"><use href="#ico-star4"></use></svg>来自极光雪国 · 星愿邮局</p>
+          </div>
+          <div class="link-copy">
+            <h3>或者，把链接单独发给朋友。</h3>
+            <p class="share-hint">朋友打开链接，会在圣诞树上看到这枚星愿球；也可以寄出属于自己的那一枚。</p>
+            <div class="share-actions">
+              <button class="btn btn-gold" id="copyShareLink" type="button"><span class="btn-label" id="copyShareLabel">复制分享链接</span><span class="btn-icon" aria-hidden="true"><svg><use href="#ico-copy"></use></svg></span></button>
+              <button class="share-system" id="systemShare" type="button" hidden><svg aria-hidden="true"><use href="#ico-share"></use></svg><span>系统分享</span></button>
+            </div>
+            <p class="share-status" id="shareStatus" role="status" aria-live="polite"></p>
+            <p class="share-privacy">链接会包含这段心愿文字与落款，请只分享给你信任的人。</p>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
